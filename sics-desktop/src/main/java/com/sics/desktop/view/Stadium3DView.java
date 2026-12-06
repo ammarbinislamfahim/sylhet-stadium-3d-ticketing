@@ -30,8 +30,10 @@ import javafx.scene.transform.Translate;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Low-GPU-footprint JavaFX 3D viewport:
@@ -65,6 +67,7 @@ public final class Stadium3DView {
     private double lastMouseX;
     private double lastMouseY;
     private boolean dragging;
+    private String lastBatchKey = "";
 
     public Stadium3DView(MainController controller) {
         this.controller = controller;
@@ -81,7 +84,12 @@ public final class Stadium3DView {
                     ? Color.rgb(60, 65, 76) : Color.rgb(180, 184, 192));
         }
 
-        Image amberGlow = SicsMeshFactory.createLedBannerTexture(64, 64, " ");
+        javafx.scene.image.WritableImage amberGlow = new javafx.scene.image.WritableImage(2, 2);
+        for (int gx = 0; gx < 2; gx++) {
+            for (int gy = 0; gy < 2; gy++) {
+                amberGlow.getPixelWriter().setColor(gx, gy, Color.rgb(104, 76, 18));
+            }
+        }
         this.rowHighlightMat = new PhongMaterial(ThemeTokens.SEAT_ROW_GLOW);
         this.rowHighlightMat.setSpecularColor(Color.rgb(255, 224, 130));
         this.selectedMat = new PhongMaterial(ThemeTokens.SEAT_SELECTED_GOLD);
@@ -130,10 +138,7 @@ public final class Stadium3DView {
     }
 
     public void rebuildSeats(List<Seat> seats) {
-        batchedSeatsGroup.getChildren().clear();
-        Map<SicsMeshFactory.SeatMaterialBucket, MeshView> batches =
-                SicsMeshFactory.buildBatchedSeatMeshes(seats, bucketMaterials);
-        batchedSeatsGroup.getChildren().addAll(batches.values());
+        lastBatchKey = "";
         refreshSeatHighlights();
     }
 
@@ -143,43 +148,68 @@ public final class Stadium3DView {
         Seat selected = controller.getModel().getSelectedSeat();
         String standFilter = controller.getModel().getActiveStandFilter();
 
-        for (Seat s : controller.getModel().getSeats()) {
+        // Only exclude clicked selected/row seats from the static batches (hovering triggers 0 batch rebuilds!)
+        String batchKey = selected == null
+                ? "NONE:" + controller.getModel().getSeats().size()
+                : selected.getStandCode() + ":" + selected.getBlockLabel() + ":" + selected.getRowLabel() + ":" + selected.getId();
+
+        Set<Long> excludeIds = new HashSet<>();
+        List<Seat> seats = controller.getModel().getSeats();
+        if (selected != null) {
+            for (Seat s : seats) {
+                boolean isSel = s.getId() == selected.getId();
+                boolean isRow = s.getStandCode().equals(selected.getStandCode())
+                        && s.getBlockLabel().equals(selected.getBlockLabel())
+                        && s.getRowLabel().equals(selected.getRowLabel())
+                        && s.getStatus() == SeatStatus.AVAILABLE;
+                if (isSel || isRow) {
+                    excludeIds.add(s.getId());
+                }
+            }
+        }
+
+        if (!batchKey.equals(lastBatchKey)) {
+            lastBatchKey = batchKey;
+            batchedSeatsGroup.getChildren().clear();
+            batchedSeatsGroup.getChildren().addAll(
+                    SicsMeshFactory.buildBatchedSeatMeshes(seats, bucketMaterials, excludeIds).values());
+        }
+
+        for (Seat s : seats) {
+            boolean inExclude = excludeIds.contains(s.getId());
             boolean isSelected = selected != null && s.getId() == selected.getId();
             boolean isHovered = hovered != null && s.getId() == hovered.getId();
-            boolean isRowMatch = selected != null
-                    && s.getStandCode().equals(selected.getStandCode())
-                    && s.getBlockLabel().equals(selected.getBlockLabel())
-                    && s.getRowLabel().equals(selected.getRowLabel())
-                    && s.getStatus() == SeatStatus.AVAILABLE;
-            boolean isHoverRowMatch = hovered != null && selected == null
-                    && s.getStandCode().equals(hovered.getStandCode())
-                    && s.getBlockLabel().equals(hovered.getBlockLabel())
-                    && s.getRowLabel().equals(hovered.getRowLabel())
-                    && s.getStatus() == SeatStatus.AVAILABLE;
-            boolean isStandHighlight = standFilter != null && selected == null && hovered == null
+            boolean isStandCue = !inExclude && standFilter != null && selected == null && hovered == null
                     && s.getStandCode().equals(standFilter)
                     && s.getStatus() == SeatStatus.AVAILABLE
-                    && s.getSeatNumber() % 2 == 1; // light visual cue without flooding draw calls
+                    && s.getSeatNumber() % 3 == 1;
 
-            if (!isSelected && !isHovered && !isRowMatch && !isHoverRowMatch && !isStandHighlight) {
-                continue;
+            if (inExclude) {
+                boolean isGreen = StandCategory.GREEN_GALLERY.name().equals(s.getStandCode());
+                MeshView hl = new MeshView(isGreen ? greenMatMesh : sculptedSeatMesh);
+                hl.setCullFace(CullFace.NONE);
+                hl.setTranslateX(s.getPosX());
+                hl.setTranslateY(s.getPosY());
+                hl.setTranslateZ(s.getPosZ());
+                hl.setRotationAxis(Rotate.Y_AXIS);
+                hl.setRotate(Math.toDegrees(Math.atan2(-s.getPosX(), -s.getPosZ())));
+                double sc = isSelected ? 1.14 : 1.04;
+                hl.setScaleX(sc);
+                hl.setScaleY(sc);
+                hl.setScaleZ(sc);
+                hl.setMaterial(isSelected ? selectedMat : rowHighlightMat);
+                hl.setUserData(s);
+                highlightSeatsGroup.getChildren().add(hl);
+            } else if (isHovered || isStandCue) {
+                // Non-overlapping golden aura floor pad underneath (zero Z-fighting!)
+                javafx.scene.shape.Cylinder pad = new javafx.scene.shape.Cylinder(isHovered ? 0.44 : 0.32, 0.04, 12);
+                pad.setTranslateX(s.getPosX());
+                pad.setTranslateY(s.getPosY() - 0.39);
+                pad.setTranslateZ(s.getPosZ());
+                pad.setMaterial(isHovered ? selectedMat : rowHighlightMat);
+                pad.setUserData(s);
+                highlightSeatsGroup.getChildren().add(pad);
             }
-
-            boolean isGreen = StandCategory.GREEN_GALLERY.name().equals(s.getStandCode());
-            MeshView hl = new MeshView(isGreen ? greenMatMesh : sculptedSeatMesh);
-            hl.setCullFace(CullFace.NONE);
-            hl.setTranslateX(s.getPosX());
-            hl.setTranslateY(s.getPosY() + 0.02);
-            hl.setTranslateZ(s.getPosZ());
-            hl.setRotationAxis(Rotate.Y_AXIS);
-            hl.setRotate(Math.toDegrees(Math.atan2(-s.getPosX(), -s.getPosZ())));
-            double sc = isSelected ? 1.18 : (isHovered ? 1.12 : 1.05);
-            hl.setScaleX(sc);
-            hl.setScaleY(sc);
-            hl.setScaleZ(sc);
-            hl.setMaterial((isSelected || isHovered) ? selectedMat : rowHighlightMat);
-            hl.setUserData(s);
-            highlightSeatsGroup.getChildren().add(hl);
         }
     }
 

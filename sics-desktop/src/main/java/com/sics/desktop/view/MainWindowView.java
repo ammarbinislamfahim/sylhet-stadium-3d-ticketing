@@ -27,6 +27,7 @@ public final class MainWindowView extends StackPane {
             hudOverlayView.refreshData();
         });
         controller.setOnSelectionChanged(() -> {
+            stadium3DView.syncCamera();
             stadium3DView.refreshSeatHighlights();
             hudOverlayView.refreshSelection();
         });

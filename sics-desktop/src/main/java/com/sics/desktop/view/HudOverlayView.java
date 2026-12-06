@@ -81,7 +81,8 @@ public final class HudOverlayView extends BorderPane {
 
         HBox statusRow = new HBox(8, statusBadge, connectionButton);
         statusRow.setAlignment(Pos.CENTER_LEFT);
-        VBox leftBox = new VBox(4, venueTitle, venueSub, statusRow);
+        VBox leftBox = new VBox(5, venueTitle, venueSub, statusRow);
+        leftBox.getStyleClass().add("sics-brand-pill");
 
         matchCombo.getStyleClass().add("sics-match-combo");
         matchCombo.setConverter(new StringConverter<>() {
@@ -127,9 +128,9 @@ public final class HudOverlayView extends BorderPane {
 
         standsDrawer.getChildren().addAll(header, scroll);
         standsDrawer.getStyleClass().add("sics-drawer");
-        standsDrawer.setPrefWidth(272);
-        standsDrawer.setMaxWidth(272);
-        standsDrawer.setMaxHeight(480);
+        standsDrawer.setPrefWidth(368);
+        standsDrawer.setMaxWidth(368);
+        standsDrawer.setMaxHeight(490);
         BorderPane.setMargin(standsDrawer, new Insets(12, 0, 12, 0));
         BorderPane.setAlignment(standsDrawer, Pos.TOP_RIGHT);
         setDrawerOpen(false);
@@ -200,6 +201,7 @@ public final class HudOverlayView extends BorderPane {
         for (StandSection stand : controller.getModel().getStands()) {
             Label name = new Label(stand.getDisplayName());
             name.getStyleClass().add("sics-stand-name");
+            name.setMinWidth(0);
             Label meta = new Label(stand.getCompassSide() + "  ·  " + stand.getAvailableSeats() + " available");
             meta.getStyleClass().add("sics-stand-meta");
             VBox left = new VBox(2, name, meta);
@@ -207,6 +209,7 @@ public final class HudOverlayView extends BorderPane {
 
             Label price = new Label("৳ " + String.format("%,d", stand.getPriceBdt()));
             price.getStyleClass().add("sics-stand-price");
+            price.setMinWidth(Region.USE_PREF_SIZE);
 
             HBox row = new HBox(10, left, price);
             row.setAlignment(Pos.CENTER_LEFT);
