@@ -51,6 +51,7 @@ public final class Stadium3DView {
     private final DirectionalLight keyDirLight;
     private final DirectionalLight fillDirLight;
     private final Group floodlightLightsGroup;
+    private final Group skyDomeGroup;
     private final List<MeshView> scrollingLedRibbons = new ArrayList<>();
 
     private final TriangleMesh sculptedSeatMesh = SicsMeshFactory.createSculptedSeatMesh();
@@ -75,6 +76,11 @@ public final class Stadium3DView {
         bucketMaterials.put(SicsMeshFactory.SeatMaterialBucket.LAWN_MAT, new PhongMaterial(ThemeTokens.SEAT_LAWN_MAT));
         bucketMaterials.put(SicsMeshFactory.SeatMaterialBucket.BOOKED, new PhongMaterial(ThemeTokens.SEAT_BOOKED));
 
+        for (SicsMeshFactory.SeatMaterialBucket b : SicsMeshFactory.SeatMaterialBucket.values()) {
+            bucketMaterials.get(b).setSpecularColor(b == SicsMeshFactory.SeatMaterialBucket.BOOKED
+                    ? Color.rgb(60, 65, 76) : Color.rgb(180, 184, 192));
+        }
+
         Image amberGlow = SicsMeshFactory.createLedBannerTexture(64, 64, " ");
         this.rowHighlightMat = new PhongMaterial(ThemeTokens.SEAT_ROW_GLOW);
         this.rowHighlightMat.setSpecularColor(Color.rgb(255, 224, 130));
@@ -87,18 +93,20 @@ public final class Stadium3DView {
 
         this.batchedSeatsGroup = new Group();
         this.highlightSeatsGroup = new Group();
-        this.ambientLight = new AmbientLight(Color.rgb(74, 80, 92));
-        this.keyDirLight = new DirectionalLight(Color.rgb(240, 232, 214));
-        this.keyDirLight.setDirection(new Point3D(0.45, -0.82, 0.35));
-        this.fillDirLight = new DirectionalLight(Color.rgb(108, 126, 152));
+        this.ambientLight = new AmbientLight(Color.rgb(78, 86, 102));
+        this.keyDirLight = new DirectionalLight(Color.rgb(248, 232, 206));
+        this.keyDirLight.setDirection(new Point3D(0.45, -0.78, 0.35));
+        this.fillDirLight = new DirectionalLight(Color.rgb(112, 134, 168));
         this.fillDirLight.setDirection(new Point3D(-0.45, -0.68, -0.50));
         this.floodlightLightsGroup = new Group();
+        this.skyDomeGroup = new Group();
 
         this.worldGroup.getChildren().addAll(
                 ambientLight,
                 keyDirLight,
                 fillDirLight,
                 floodlightLightsGroup,
+                skyDomeGroup,
                 SicsMeshFactory.buildStaticArchitectureGroup(scrollingLedRibbons),
                 SicsMeshFactory.buildFloodlightTowers(),
                 batchedSeatsGroup,
@@ -108,7 +116,7 @@ public final class Stadium3DView {
         this.camera = new PerspectiveCamera(true);
         this.camera.setFieldOfView(46.0);
         this.camera.setNearClip(0.4);
-        this.camera.setFarClip(900.0);
+        this.camera.setFarClip(1200.0);
 
         this.subScene = new SubScene(worldGroup, 1280, 760, true, SceneAntialiasing.BALANCED);
         this.subScene.setCamera(camera);
@@ -191,11 +199,12 @@ public final class Stadium3DView {
 
     public void applyLightingMode(LightingMode mode) {
         floodlightLightsGroup.getChildren().clear();
+        skyDomeGroup.getChildren().setAll(SicsMeshFactory.buildAtmosphericSkyDome(mode));
         if (mode == LightingMode.FLOODLIT_NIGHT) {
             subScene.setFill(ThemeTokens.SKY_NIGHT);
-            ambientLight.setColor(Color.rgb(74, 80, 92));
-            keyDirLight.setColor(Color.rgb(228, 222, 210));
-            fillDirLight.setColor(Color.rgb(98, 114, 140));
+            ambientLight.setColor(Color.rgb(78, 86, 102));
+            keyDirLight.setColor(Color.rgb(244, 224, 198));
+            fillDirLight.setColor(Color.rgb(106, 128, 162));
             for (double[] tower : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
                 PointLight pl = new PointLight(Color.rgb(255, 244, 216));
                 pl.setTranslateX(tower[0] * 0.85);
@@ -205,9 +214,9 @@ public final class Stadium3DView {
             }
         } else {
             subScene.setFill(ThemeTokens.SKY_DAY);
-            ambientLight.setColor(Color.rgb(138, 144, 152));
+            ambientLight.setColor(Color.rgb(142, 148, 158));
             keyDirLight.setColor(Color.rgb(255, 248, 232));
-            fillDirLight.setColor(Color.rgb(156, 178, 206));
+            fillDirLight.setColor(Color.rgb(164, 188, 216));
         }
     }
 

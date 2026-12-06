@@ -5,6 +5,7 @@ import com.sics.core.model.Seat;
 import com.sics.core.model.StandCategory;
 import com.sics.core.stadium.SeatCoordinateGenerator;
 import com.sics.core.stadium.SylhetStadiumBlueprint;
+import com.sics.desktop.model.LightingMode;
 import javafx.scene.Group;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
@@ -71,5 +72,10 @@ class SicsMeshFactoryTest {
 
         MeshView hill = SicsMeshFactory.createGreenGalleryHillockMesh();
         assertTrue(((TriangleMesh) hill.getMesh()).getPoints().size() > 100);
+
+        MeshView nightSky = SicsMeshFactory.buildAtmosphericSkyDome(LightingMode.FLOODLIT_NIGHT);
+        MeshView daySky = SicsMeshFactory.buildAtmosphericSkyDome(LightingMode.DAYLIGHT);
+        assertTrue(((TriangleMesh) nightSky.getMesh()).getPoints().size() > 500);
+        assertTrue(((TriangleMesh) daySky.getMesh()).getPoints().size() > 500);
     }
 }

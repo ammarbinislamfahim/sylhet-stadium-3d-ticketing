@@ -23,26 +23,26 @@ public final class ThemeTokens {
     public static final String STATUS_OK = "#6EE7B7";
 
     // 3D Arena Atmosphere & Architecture
-    public static final Color SKY_NIGHT = Color.rgb(11, 13, 18);
-    public static final Color SKY_DAY = Color.rgb(154, 192, 222);
-    public static final Color TERRAIN_BASE = Color.rgb(18, 28, 20);
-    public static final Color TERRAIN_HILL = Color.rgb(24, 38, 26);
+    public static final Color SKY_NIGHT = Color.rgb(12, 16, 28);
+    public static final Color SKY_DAY = Color.rgb(142, 188, 232);
+    public static final Color TERRAIN_BASE = Color.rgb(22, 42, 26);
+    public static final Color TERRAIN_HILL = Color.rgb(34, 68, 38);
 
     // Playing Field (natural broadcast turf, zero neon)
-    public static final Color TURF_DARK = Color.rgb(30, 74, 38);
-    public static final Color TURF_LIGHT = Color.rgb(38, 88, 46);
-    public static final Color TURF_APRON = Color.rgb(24, 54, 30);
-    public static final Color PITCH_SQUARE = Color.rgb(46, 94, 52);
-    public static final Color PITCH_CLAY = Color.rgb(152, 136, 102);
+    public static final Color TURF_DARK = Color.rgb(30, 78, 39);
+    public static final Color TURF_LIGHT = Color.rgb(40, 94, 48);
+    public static final Color TURF_APRON = Color.rgb(26, 62, 32);
+    public static final Color PITCH_SQUARE = Color.rgb(48, 100, 54);
+    public static final Color PITCH_CLAY = Color.rgb(162, 144, 108);
 
     // Concrete & Architectural Surfaces
-    public static final Color CONCRETE_RISER = Color.rgb(40, 44, 52);
-    public static final Color CONCRETE_UPPER = Color.rgb(52, 57, 68);
-    public static final Color ARCH_SHELL = Color.rgb(208, 206, 200);
-    public static final Color ARCH_TRIM = Color.rgb(32, 36, 44);
-    public static final Color GRAND_STAND_ROOF = Color.rgb(126, 42, 38);
-    public static final Color TENSILE_CANOPY = Color.rgb(218, 216, 210);
-    public static final Color GREEN_GALLERY_TURF = Color.rgb(36, 78, 42);
+    public static final Color CONCRETE_RISER = Color.rgb(44, 49, 58);
+    public static final Color CONCRETE_UPPER = Color.rgb(58, 64, 76);
+    public static final Color ARCH_SHELL = Color.rgb(220, 218, 212);
+    public static final Color ARCH_TRIM = Color.rgb(30, 35, 44);
+    public static final Color GRAND_STAND_ROOF = Color.rgb(138, 48, 42);
+    public static final Color TENSILE_CANOPY = Color.rgb(228, 226, 220);
+    public static final Color GREEN_GALLERY_TURF = Color.rgb(40, 88, 46);
 
     // Upholstered Sculpted Seats
     public static final Color SEAT_TAN_VIP = Color.rgb(116, 84, 58);

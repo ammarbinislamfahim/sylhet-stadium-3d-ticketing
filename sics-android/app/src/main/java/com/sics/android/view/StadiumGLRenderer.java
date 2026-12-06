@@ -417,31 +417,31 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
             }
         }
 
-        // North Grand Stand rear spine + sightscreen + 11 terracotta gables
-        addBox(v, 0, 7.1f, -96.5f, 98, 14.2f, 8, 0.88f, 0.89f, 0.91f);
-        addBox(v, 0, 3.2f, -75.2f, 22, 6.4f, 1.2f, 0.08f, 0.10f, 0.12f);
+        // North Grand Stand rear spine + 18m sightscreen + raised 11-vault terracotta canopy
+        addBox(v, 0, 8.2f, -95.2f, 96, 16.4f, 6, 0.88f, 0.89f, 0.91f);
+        addBox(v, 0, 3.0f, -75.2f, 18, 5.8f, 1.0f, 0.08f, 0.10f, 0.12f);
         for (int i = -5; i <= 5; i++) {
-            float h = (i == 0) ? 4.8f : 3.4f;
-            addBox(v, i * 8.6f, 14.6f + h * 0.5f, -93.2f, 8.0f, h, 14f, 0.58f, 0.20f, 0.16f);
+            float h = (i == 0) ? 4.4f : 2.8f;
+            addBox(v, i * 8.6f, 17.2f + h * 0.5f, -93.6f, 8.2f, h, 14f, 0.58f, 0.20f, 0.16f);
         }
 
-        // South Media Center portal (tinted architectural glazing)
-        addBox(v, -23.0f, 8.5f, 82.5f, 2.4f, 17.0f, 15, 0.88f, 0.89f, 0.91f);
-        addBox(v, 23.0f, 8.5f, 82.5f, 2.4f, 17.0f, 15, 0.88f, 0.89f, 0.91f);
-        addBox(v, 0, 16.9f, 82f, 48.4f, 1.8f, 16.5f, 0.88f, 0.89f, 0.91f);
-        addBox(v, 0, 2.6f, 76f, 20f, 5.2f, 1.2f, 0.08f, 0.09f, 0.11f);
-        addBox(v, 0, 9.6f, 83f, 43f, 6.2f, 11f, 0.10f, 0.18f, 0.27f);
+        // South Media Center pavilion (tinted architectural glazing + 18m sightscreen)
+        addBox(v, -22.0f, 8.5f, 82.5f, 2.0f, 17.0f, 14, 0.88f, 0.89f, 0.91f);
+        addBox(v, 22.0f, 8.5f, 82.5f, 2.0f, 17.0f, 14, 0.88f, 0.89f, 0.91f);
+        addBox(v, 0, 17.0f, 82.5f, 48.0f, 1.5f, 15.5f, 0.88f, 0.89f, 0.91f);
+        addBox(v, 0, 2.6f, 76f, 18f, 5.0f, 1.0f, 0.08f, 0.09f, 0.11f);
+        addBox(v, 0, 10.6f, 83f, 42f, 8.2f, 10f, 0.10f, 0.18f, 0.27f);
 
-        // Eastern tensile canopy bays + refined dark-gold LED upper fascia strip
+        // Eastern tensile canopy bays (raised to y=19.3..21.3m for back-row clearance)
         for (int i = 0; i < 16; i++) {
             double deg = -56.0 + 114.0 * ((i + 0.5) / 16.0);
             double rad = Math.toRadians(deg);
-            addBox(v, (float) (82.5 * Math.cos(rad)), 17.8f, (float) (90.5 * Math.sin(rad)), 9.5f, 1.6f, 9.5f, 0.94f, 0.95f, 0.97f);
+            addBox(v, (float) (85.0 * Math.cos(rad)), 19.6f, (float) (93.0 * Math.sin(rad)), 9.5f, 1.6f, 9.5f, 0.94f, 0.95f, 0.97f);
             addBox(v, (float) (76.6 * Math.cos(rad)), 8.95f, (float) (84.6 * Math.sin(rad)), 8.2f, 0.95f, 0.6f, 0.82f, 0.62f, 0.16f);
         }
 
-        // Giant LED Screen above Western Gallery
-        addBox(v, -80.5f, 12.6f, 16.5f, 1.2f, 8.0f, 20.0f, 0.12f, 0.24f, 0.34f);
+        // Giant LED Screen smoothly behind Western Gallery
+        addBox(v, -86.5f, 12.6f, 17.5f, 1.2f, 8.0f, 20.0f, 0.12f, 0.24f, 0.34f);
 
         // 4 Floodlight Towers
         for (double[] t : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
