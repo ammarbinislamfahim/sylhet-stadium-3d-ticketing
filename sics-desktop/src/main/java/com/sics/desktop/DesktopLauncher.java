@@ -6,6 +6,9 @@ package com.sics.desktop;
  */
 public final class DesktopLauncher {
     public static void main(String[] args) {
+        if (System.getProperty("prism.forceGPU") == null) {
+            System.setProperty("prism.forceGPU", "true");
+        }
         DesktopApp.main(args);
     }
 }

@@ -65,6 +65,7 @@ jobs:
             --input sics-desktop/target/bundle \
             --main-jar sics-desktop-1.0.0.jar \
             --main-class com.sics.desktop.DesktopLauncher \
+            --java-options "-Dprism.forceGPU=true" \
             --type ${{ matrix.pkg_type }} \
             --dest dist
         shell: bash
