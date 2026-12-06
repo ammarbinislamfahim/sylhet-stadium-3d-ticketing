@@ -15,6 +15,7 @@ import javafx.scene.shape.CullFace;
 import javafx.scene.shape.Cylinder;
 import javafx.scene.shape.MeshView;
 import javafx.scene.shape.TriangleMesh;
+import javafx.scene.transform.Rotate;
 
 import java.awt.Font;
 import java.awt.GradientPaint;
@@ -25,8 +26,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * High-detail procedural JavaFX 3D geometry and crisp Graphics2D texture factory
- * for Sylhet International Cricket Stadium (SICS).
+ * High-detail procedural JavaFX 3D geometry and Graphics2D texture factory
+ * for Sylhet International Cricket Stadium (SICS) using the Nocturnal Architectural palette.
  */
 public final class SicsMeshFactory {
 
@@ -41,7 +42,7 @@ public final class SicsMeshFactory {
 
         for (int y = 0; y < height; y++) {
             int stripe = (y / 16) % 2;
-            Color turf = stripe == 0 ? Color.rgb(54, 132, 46) : Color.rgb(70, 152, 56);
+            Color turf = stripe == 0 ? ThemeTokens.TURF_DARK : ThemeTokens.TURF_LIGHT;
             for (int x = 0; x < width; x++) {
                 double nx = (x - cx) / (width * 0.475);
                 double ny = (y - cy) / (height * 0.475);
@@ -52,14 +53,14 @@ public final class SicsMeshFactory {
                 double ir2 = ix * ix + iy * iy;
 
                 if (r2 > 0.986 && r2 < 1.008) {
-                    pw.setColor(x, y, Color.rgb(244, 248, 242));
+                    pw.setColor(x, y, Color.rgb(214, 222, 212));
                 } else if (ir2 > 0.962 && ir2 < 1.028) {
-                    pw.setColor(x, y, Color.rgb(232, 242, 228));
+                    pw.setColor(x, y, Color.rgb(192, 206, 190));
                 } else if (r2 <= 1.0) {
-                    double radialShade = 1.0 - 0.12 * Math.min(1.0, r2);
+                    double radialShade = 1.0 - 0.14 * Math.min(1.0, r2);
                     pw.setColor(x, y, turf.deriveColor(0, 1.0, radialShade, 1.0));
                 } else {
-                    pw.setColor(x, y, Color.rgb(38, 86, 34));
+                    pw.setColor(x, y, ThemeTokens.TURF_APRON);
                 }
             }
         }
@@ -72,34 +73,28 @@ public final class SicsMeshFactory {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-        GradientPaint bg = new GradientPaint(
-                0, 0, new java.awt.Color(12, 18, 26),
-                width, 0, new java.awt.Color(24, 22, 34));
-        g.setPaint(bg);
+        g.setColor(new java.awt.Color(14, 16, 22));
         g.fillRect(0, 0, width, height);
 
-        // Glowing top & bottom amber/emerald LED trim lines
-        g.setColor(new java.awt.Color(245, 168, 36));
-        g.fillRect(0, 0, width, Math.max(3, height / 16));
-        g.setColor(new java.awt.Color(34, 197, 94));
-        g.fillRect(0, height - Math.max(3, height / 16), width, Math.max(3, height / 16));
+        // Subtle architectural gold hairline trim top & bottom
+        g.setColor(new java.awt.Color(232, 168, 44));
+        g.fillRect(0, 0, width, Math.max(2, height / 22));
+        g.fillRect(0, height - Math.max(2, height / 22), width, Math.max(2, height / 22));
 
-        int fontSize = Math.max(18, (int) (height * 0.44));
+        int fontSize = Math.max(16, (int) (height * 0.42));
         g.setFont(new Font("SansSerif", Font.BOLD, fontSize));
         int baseline = (height + fontSize) / 2 - Math.max(3, fontSize / 6);
 
-        // Repeat message cleanly across strip width
         String text = message + "     •     " + message + "     •     ";
         int x = 24;
         for (int i = 0; i < text.length() && x < width - 20; i++) {
             char ch = text.charAt(i);
             if (ch == '৳' || ch == '•' || Character.isDigit(ch)) {
-                g.setColor(new java.awt.Color(255, 206, 68));
+                g.setColor(new java.awt.Color(246, 190, 66));
             } else {
-                g.setColor(new java.awt.Color(244, 248, 252));
+                g.setColor(new java.awt.Color(236, 238, 242));
             }
-            String s = String.valueOf(ch);
-            g.drawString(s, x, baseline);
+            g.drawString(String.valueOf(ch), x, baseline);
             x += g.getFontMetrics().charWidth(ch);
         }
         g.dispose();
@@ -117,25 +112,25 @@ public final class SicsMeshFactory {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
         GradientPaint gp = new GradientPaint(
-                0, 0, new java.awt.Color(15, 36, 48),
-                width, height, new java.awt.Color(42, 18, 46));
+                0, 0, new java.awt.Color(14, 18, 26),
+                width, height, new java.awt.Color(24, 30, 42));
         g.setPaint(gp);
         g.fillRect(0, 0, width, height);
 
-        g.setColor(new java.awt.Color(245, 168, 36));
+        g.setColor(new java.awt.Color(232, 168, 44));
         g.drawRect(6, 6, width - 12, height - 12);
 
-        g.setColor(new java.awt.Color(255, 212, 72));
+        g.setColor(new java.awt.Color(246, 190, 66));
         g.setFont(new Font("SansSerif", Font.BOLD, height / 6));
-        g.drawString("SYLHET INT'L CRICKET STADIUM", 26, height / 3);
+        g.drawString("SYLHET INT'L CRICKET STADIUM", 24, height / 3);
 
-        g.setColor(java.awt.Color.WHITE);
+        g.setColor(new java.awt.Color(242, 244, 248));
         g.setFont(new Font("SansSerif", Font.BOLD, height / 7));
-        g.drawString(matchTitle, 26, (int) (height * 0.60));
+        g.drawString(matchTitle, 24, (int) (height * 0.60));
 
-        g.setColor(new java.awt.Color(110, 231, 183));
-        g.setFont(new Font("SansSerif", Font.BOLD, height / 8));
-        g.drawString("LIVE 3D SEAT SIGHTLINE & TICKETING  •  BDT ৳200 – ৳2,000", 26, (int) (height * 0.84));
+        g.setColor(new java.awt.Color(156, 163, 175));
+        g.setFont(new Font("SansSerif", Font.PLAIN, height / 8));
+        g.drawString("Seat Sightline & Ticketing  •  BDT ৳200 – ৳2,000", 24, (int) (height * 0.84));
         g.dispose();
 
         WritableImage out = new WritableImage(width, height);
@@ -146,7 +141,7 @@ public final class SicsMeshFactory {
 
     /**
      * Builds a sculpted stadium chair TriangleMesh (cushion, tilted backrest, armrests, pedestal).
-     * Local origin (0,0,0) = seat cushion center; bottom pedestal sits at y = -0.42m (exact tread surface);
+     * Local origin (0,0,0) = seat cushion center; pedestal rests at y = -0.42m (exact tread surface);
      * +Z faces forward toward the pitch, -Z is the backrest.
      */
     public static TriangleMesh createSculptedSeatMesh() {
@@ -155,22 +150,17 @@ public final class SicsMeshFactory {
         List<Integer> faces = new ArrayList<>();
         mesh.getTexCoords().addAll(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f);
 
-        // Pedestal base sitting flush at y = -0.42m up to cushion bottom
-        appendBoxToMesh(pts, faces, 0f, -0.24f, 0f, 0.24f, 0.36f, 0.24f);
-        // Sculpted upholstered seat cushion
-        appendBoxToMesh(pts, faces, 0f, -0.02f, 0.04f, 0.56f, 0.12f, 0.48f);
-        // Reclined contoured backrest (slightly angled back at -0.21m Z)
-        appendBoxToMesh(pts, faces, 0f, 0.29f, -0.20f, 0.54f, 0.54f, 0.10f);
-        // Left & right armrests
-        appendBoxToMesh(pts, faces, -0.30f, 0.12f, 0.02f, 0.07f, 0.18f, 0.44f);
-        appendBoxToMesh(pts, faces,  0.30f, 0.12f, 0.02f, 0.07f, 0.18f, 0.44f);
+        appendBoxToMesh(pts, faces, 0f, -0.24f, 0f, 0.22f, 0.36f, 0.22f);      // pedestal
+        appendBoxToMesh(pts, faces, 0f, -0.02f, 0.04f, 0.56f, 0.11f, 0.48f);   // seat cushion
+        appendBoxToMesh(pts, faces, 0f, 0.28f, -0.20f, 0.54f, 0.52f, 0.10f);   // backrest
+        appendBoxToMesh(pts, faces, -0.30f, 0.11f, 0.02f, 0.07f, 0.17f, 0.44f);// left armrest
+        appendBoxToMesh(pts, faces,  0.30f, 0.11f, 0.02f, 0.07f, 0.17f, 0.44f);// right armrest
 
         for (float f : pts) mesh.getPoints().addAll(f);
         for (int f : faces) mesh.getFaces().addAll(f);
         return mesh;
     }
 
-    /** Sculpted grass terrace mat mesh for the Green Gallery natural hillock. */
     public static TriangleMesh createGreenGalleryMatMesh() {
         TriangleMesh mesh = new TriangleMesh();
         List<Float> pts = new ArrayList<>();
@@ -202,17 +192,15 @@ public final class SicsMeshFactory {
         return buildStaticArchitectureGroup(new ArrayList<>());
     }
 
-    /** Builds true stepped concrete/grass risers directly from StandGeometrySpec so every seat sits flush. */
     private static Group buildAllSteppedRiserStands() {
         Group g = new Group();
-        PhongMaterial concreteRiserMat = new PhongMaterial(Color.rgb(66, 72, 80));
-        PhongMaterial upperDeckMat = new PhongMaterial(Color.rgb(80, 86, 94));
-        PhongMaterial grassStepMat = new PhongMaterial(Color.rgb(62, 138, 52));
-        PhongMaterial railMat = new PhongMaterial(Color.rgb(180, 190, 200));
+        PhongMaterial concreteRiserMat = new PhongMaterial(ThemeTokens.CONCRETE_RISER);
+        PhongMaterial upperDeckMat = new PhongMaterial(ThemeTokens.CONCRETE_UPPER);
+        PhongMaterial grassStepMat = new PhongMaterial(ThemeTokens.GREEN_GALLERY_TURF);
+        PhongMaterial railMat = new PhongMaterial(Color.rgb(138, 146, 160));
 
         for (StandGeometrySpec spec : SylhetStadiumBlueprint.getStandSpecs()) {
-            TriangleMesh riserMesh = createSteppedRiserMesh(spec);
-            MeshView view = new MeshView(riserMesh);
+            MeshView view = new MeshView(createSteppedRiserMesh(spec));
             view.setCullFace(CullFace.NONE);
             if (spec.getCategory() == StandCategory.GREEN_GALLERY) {
                 view.setMaterial(grassStepMat);
@@ -223,12 +211,11 @@ public final class SicsMeshFactory {
             }
             g.getChildren().add(view);
 
-            // Add front safety rail for elevated tiers
             if (!spec.isLinearNorthWing() && spec.getYBase() > 6.0) {
                 MeshView rail = new MeshView(createCurvedRibbonMesh(
                         spec.getDegStart(), spec.getDegEnd(),
                         spec.getRInnerX() - 0.7, spec.getRInnerZ() - 0.7,
-                        spec.getYBase() + 0.1, spec.getYBase() + 0.95, 24));
+                        spec.getYBase() + 0.1, spec.getYBase() + 0.85, 24, false));
                 rail.setMaterial(railMat);
                 rail.setCullFace(CullFace.NONE);
                 g.getChildren().add(rail);
@@ -284,17 +271,8 @@ public final class SicsMeshFactory {
                     x1b = (float) (rxB * Math.cos(rad1)); z1b = (float) (rzB * Math.sin(rad1));
                 }
 
-                // Tread top quad + vertical front riser face
-                addQuadToMesh(pts, faces,
-                        x0f, yTop, z0f,
-                        x1f, yTop, z1f,
-                        x1b, yTop, z1b,
-                        x0b, yTop, z0b);
-                addQuadToMesh(pts, faces,
-                        x0f, yBot, z0f,
-                        x1f, yBot, z1f,
-                        x1f, yTop, z1f,
-                        x0f, yTop, z0f);
+                addQuadToMesh(pts, faces, x0f, yTop, z0f, x1f, yTop, z1f, x1b, yTop, z1b, x0b, yTop, z0b);
+                addQuadToMesh(pts, faces, x0f, yBot, z0f, x1f, yBot, z1f, x1f, yTop, z1f, x0f, yTop, z0f);
             }
         }
 
@@ -306,27 +284,25 @@ public final class SicsMeshFactory {
     private static Group buildTerrainAndPitch() {
         Group g = new Group();
 
-        Box ground = new Box(380, 0.4, 380);
+        Box ground = new Box(420, 0.4, 420);
         ground.setTranslateY(-0.25);
-        ground.setMaterial(new PhongMaterial(Color.rgb(24, 42, 26)));
+        ground.setMaterial(new PhongMaterial(ThemeTokens.TERRAIN_BASE));
         g.getChildren().add(ground);
 
-        // Surrounding Lakatura hillocks & tea estates
-        PhongMaterial hillMat = new PhongMaterial(Color.rgb(34, 68, 32));
-        double[][] hills = {
-                {-140, 18, -92, 95, 36, 84},
-                {-150, 14, 34, 82, 28, 98},
-                {150, 13, -45, 72, 26, 114},
-                {8, 11, 152, 160, 22, 62}
-        };
-        for (double[] h : hills) {
-            Box mound = new Box(h[3], h[4], h[5]);
-            mound.setTranslateX(h[0]);
-            mound.setTranslateY(h[1] * 0.35);
-            mound.setTranslateZ(h[2]);
-            mound.setMaterial(hillMat);
-            g.getChildren().add(mound);
-        }
+        // Smooth contoured surrounding Lakatura hillock slopes (replaces blocky green boxes)
+        PhongMaterial hillMat = new PhongMaterial(ThemeTokens.TERRAIN_HILL);
+        MeshView nwSlope = new MeshView(createContouredHillMesh(-132, -88, 62, 56, 22));
+        nwSlope.setMaterial(hillMat);
+        nwSlope.setCullFace(CullFace.NONE);
+
+        MeshView swSlope = new MeshView(createContouredHillMesh(-138, 42, 54, 62, 16));
+        swSlope.setMaterial(hillMat);
+        swSlope.setCullFace(CullFace.NONE);
+
+        MeshView eastSlope = new MeshView(createContouredHillMesh(138, -28, 48, 72, 14));
+        eastSlope.setMaterial(hillMat);
+        eastSlope.setCullFace(CullFace.NONE);
+        g.getChildren().addAll(nwSlope, swSlope, eastSlope);
 
         // Oval mowed outfield disc
         Cylinder outfield = new Cylinder(1.0, 0.16, 72);
@@ -338,13 +314,13 @@ public final class SicsMeshFactory {
         outfield.setMaterial(turfMat);
         g.getChildren().add(outfield);
 
-        // Center pitch square with 5 clay strips
+        // Center pitch square with 5 muted clay strips
         Box square = new Box(16.5, 0.05, 22.8);
         square.setTranslateY(0.11);
-        square.setMaterial(new PhongMaterial(Color.rgb(98, 146, 60)));
+        square.setMaterial(new PhongMaterial(ThemeTokens.PITCH_SQUARE));
         g.getChildren().add(square);
 
-        PhongMaterial stripMat = new PhongMaterial(Color.rgb(198, 176, 126));
+        PhongMaterial stripMat = new PhongMaterial(ThemeTokens.PITCH_CLAY);
         for (int i = -2; i <= 2; i++) {
             Box strip = new Box(2.65, 0.06, SylhetStadiumBlueprint.PITCH_LENGTH);
             strip.setTranslateX(i * 3.15);
@@ -353,9 +329,8 @@ public final class SicsMeshFactory {
             g.getChildren().add(strip);
         }
 
-        // Creases & wooden stumps
-        PhongMaterial whiteMat = new PhongMaterial(Color.WHITESMOKE);
-        PhongMaterial stumpMat = new PhongMaterial(Color.rgb(232, 206, 138));
+        PhongMaterial whiteMat = new PhongMaterial(Color.rgb(220, 224, 218));
+        PhongMaterial stumpMat = new PhongMaterial(Color.rgb(212, 186, 122));
         for (int endSign : new int[]{-1, 1}) {
             Box crease = new Box(3.66, 0.07, 0.12);
             crease.setTranslateY(0.14);
@@ -377,47 +352,43 @@ public final class SicsMeshFactory {
 
     private static Group buildGrandStandNorth() {
         Group g = new Group();
-        PhongMaterial concrete = new PhongMaterial(Color.rgb(214, 218, 222));
-        PhongMaterial darkRecess = new PhongMaterial(Color.rgb(22, 28, 34));
-        PhongMaterial vipGlow = new PhongMaterial(Color.rgb(92, 168, 210));
-        vipGlow.setSelfIlluminationMap(createLedBannerTexture(256, 32, "VIP HOSPITALITY BOXES"));
-        PhongMaterial redRoofMat = new PhongMaterial(Color.rgb(164, 42, 36));
-        PhongMaterial fasciaTrim = new PhongMaterial(Color.rgb(42, 48, 56));
+        PhongMaterial concrete = new PhongMaterial(ThemeTokens.ARCH_SHELL);
+        PhongMaterial darkRecess = new PhongMaterial(ThemeTokens.ARCH_TRIM);
+        PhongMaterial vipGlow = new PhongMaterial(Color.rgb(52, 82, 108));
+        vipGlow.setSelfIlluminationMap(createLedBannerTexture(512, 64, "VIP HOSPITALITY"));
+        PhongMaterial redRoofMat = new PhongMaterial(ThemeTokens.GRAND_STAND_ROOF);
 
-        // Rear architectural spine behind upper tiers (z = -95.0, well behind Row D at -91.5)
         Box spine = new Box(98.0, 14.2, 8.0);
         spine.setTranslateY(7.1);
         spine.setTranslateZ(-96.5);
         spine.setMaterial(concrete);
         g.getChildren().add(spine);
 
-        // Central black sightscreen between East & West wings
         Box sightscreen = new Box(22.0, 6.4, 1.2);
         sightscreen.setTranslateY(3.2);
         sightscreen.setTranslateZ(-75.2);
         sightscreen.setMaterial(darkRecess);
         g.getChildren().add(sightscreen);
 
-        // VIP hospitality glowing glass box level behind upper seats
-        Box vipGlass = new Box(88.0, 3.2, 1.4);
-        vipGlass.setTranslateY(12.8);
-        vipGlass.setTranslateZ(-92.8);
-        vipGlass.setMaterial(vipGlow);
-        g.getChildren().add(vipGlass);
+        // Right-side-up VIP glazing panel facing South (+Z)
+        MeshView vipPanel = new MeshView(createVerticalQuadMesh(88.0, 3.0));
+        vipPanel.setTranslateY(12.8);
+        vipPanel.setTranslateZ(-92.3);
+        vipPanel.setMaterial(vipGlow);
+        vipPanel.setCullFace(CullFace.NONE);
+        g.getChildren().add(vipPanel);
 
-        // Structural columns supporting upper Grand Stand wings
         for (int side : new int[]{-1, 1}) {
             for (int c = 0; c < 4; c++) {
-                Box col = new Box(1.2, 8.6, 1.2);
+                Box col = new Box(1.1, 8.6, 1.1);
                 col.setTranslateX(side * (16.0 + c * 9.0));
                 col.setTranslateY(4.3);
                 col.setTranslateZ(-85.0);
-                col.setMaterial(fasciaTrim);
+                col.setMaterial(darkRecess);
                 g.getChildren().add(col);
             }
         }
 
-        // Signature 11 red terracotta pitched gable roofs cleanly above upper rows (y = 14.6m)
         for (int i = -5; i <= 5; i++) {
             boolean center = (i == 0);
             double w = center ? 12.0 : 8.4;
@@ -435,11 +406,10 @@ public final class SicsMeshFactory {
 
     private static Group buildMediaCenterSouth() {
         Group g = new Group();
-        PhongMaterial whiteFrame = new PhongMaterial(Color.rgb(228, 232, 236));
-        PhongMaterial darkSight = new PhongMaterial(Color.rgb(20, 24, 28));
-        PhongMaterial pressGlass = new PhongMaterial(Color.rgb(64, 134, 168));
-        pressGlass.setSelfIlluminationMap(createLedBannerTexture(256, 32, "MEDIA & BROADCAST"));
-        PhongMaterial terracotta = new PhongMaterial(Color.rgb(162, 84, 56));
+        PhongMaterial whiteFrame = new PhongMaterial(ThemeTokens.ARCH_SHELL);
+        PhongMaterial darkSight = new PhongMaterial(ThemeTokens.ARCH_TRIM);
+        PhongMaterial glassBodyMat = new PhongMaterial(Color.rgb(34, 48, 62));
+        PhongMaterial terracotta = new PhongMaterial(Color.rgb(122, 62, 44));
 
         Box leftWall = new Box(2.4, 17.0, 15.0);
         leftWall.setTranslateX(-23.0);
@@ -468,17 +438,30 @@ public final class SicsMeshFactory {
         sightWall.setTranslateZ(76.0);
         sightWall.setMaterial(darkSight);
 
-        Box glass = new Box(43.2, 6.2, 11.0);
-        glass.setTranslateY(9.6);
-        glass.setTranslateZ(83.0);
-        glass.setMaterial(pressGlass);
+        Box glassBody = new Box(43.0, 6.2, 10.6);
+        glassBody.setTranslateY(9.6);
+        glassBody.setTranslateZ(83.0);
+        glassBody.setMaterial(glassBodyMat);
+
+        // Right-side-up illuminated Media Center fascia facing North (-Z) toward the field
+        PhongMaterial mediaSignMat = new PhongMaterial();
+        Image mediaImg = createLedBannerTexture(512, 64, "MEDIA CENTER & BROADCAST");
+        mediaSignMat.setDiffuseMap(mediaImg);
+        mediaSignMat.setSelfIlluminationMap(mediaImg);
+        MeshView mediaSignQuad = new MeshView(createVerticalQuadMesh(42.0, 2.2));
+        mediaSignQuad.setTranslateY(11.6);
+        mediaSignQuad.setTranslateZ(77.4);
+        mediaSignQuad.setRotationAxis(Rotate.Y_AXIS);
+        mediaSignQuad.setRotate(180.0);
+        mediaSignQuad.setMaterial(mediaSignMat);
+        mediaSignQuad.setCullFace(CullFace.NONE);
 
         Box rearCore = new Box(14.0, 15.5, 4.5);
         rearCore.setTranslateY(7.75);
         rearCore.setTranslateZ(91.5);
         rearCore.setMaterial(terracotta);
 
-        g.getChildren().addAll(leftWall, rightWall, roofSlab, midSlab, sightWall, glass, rearCore);
+        g.getChildren().addAll(leftWall, rightWall, roofSlab, midSlab, sightWall, glassBody, mediaSignQuad, rearCore);
 
         for (int i = -5; i <= 5; i++) {
             Box rib = new Box(0.55, 3.8, 1.2);
@@ -493,9 +476,9 @@ public final class SicsMeshFactory {
 
     private static Group buildEasternGalleryStructureAndTensileCanopies() {
         Group g = new Group();
-        PhongMaterial colMat = new PhongMaterial(Color.rgb(92, 98, 108));
-        PhongMaterial steelPole = new PhongMaterial(Color.rgb(122, 130, 140));
-        PhongMaterial tensileMat = new PhongMaterial(Color.rgb(242, 245, 248));
+        PhongMaterial colMat = new PhongMaterial(ThemeTokens.CONCRETE_UPPER);
+        PhongMaterial steelPole = new PhongMaterial(Color.rgb(92, 98, 110));
+        PhongMaterial tensileMat = new PhongMaterial(ThemeTokens.TENSILE_CANOPY);
 
         int bays = 16;
         double degStart = -56.0;
@@ -504,25 +487,24 @@ public final class SicsMeshFactory {
             double deg = degStart + (degEnd - degStart) * ((i + 0.5) / bays);
             double rad = Math.toRadians(deg);
 
-            // Concrete columns positioned behind lower tier & supporting upper deck (r = 78.5)
             Box col = new Box(1.1, 9.2, 1.1);
             col.setTranslateX(78.2 * Math.cos(rad));
             col.setTranslateY(4.6);
             col.setTranslateZ(86.2 * Math.sin(rad));
             col.setMaterial(colMat);
 
-            // Outer mast behind upper tier (r = 86.5) supporting tensile roof at y = 16.5..20.5m
-            Cylinder mast = new Cylinder(0.24, 9.5, 8);
+            Cylinder mast = new Cylinder(0.22, 9.5, 8);
             mast.setTranslateX(85.8 * Math.cos(rad));
             mast.setTranslateY(15.6);
             mast.setTranslateZ(93.8 * Math.sin(rad));
             mast.setMaterial(steelPole);
 
-            MeshView canopy = new MeshView(createConicalTensileBayMesh(7.6, 6.8, 4.0));
+            MeshView canopy = new MeshView(createConicalTensileBayMesh(7.4, 6.6, 3.8));
             canopy.setTranslateX(82.5 * Math.cos(rad));
             canopy.setTranslateY(16.6);
             canopy.setTranslateZ(90.5 * Math.sin(rad));
-            canopy.setRotate(-deg + 90.0);
+            canopy.setRotationAxis(Rotate.Y_AXIS);
+            canopy.setRotate(90.0 - deg);
             canopy.setMaterial(tensileMat);
             canopy.setCullFace(CullFace.NONE);
 
@@ -543,7 +525,6 @@ public final class SicsMeshFactory {
             double rt = (double) r / (rings - 1);
             double rx = (greenSpec.getRInnerX() - 1.5) + rt * 26.0;
             double rz = (greenSpec.getRInnerZ() - 1.5) + rt * 26.0;
-            // Sits slightly below exact linear terrace steps up to row 6, then crests gently behind
             double y = (r <= 6) ? (greenSpec.treadY(r) - 0.12) : (greenSpec.treadY(6) + (r - 6) * 1.1);
             for (int c = 0; c < segments; c++) {
                 double ct = (double) c / (segments - 1);
@@ -563,22 +544,22 @@ public final class SicsMeshFactory {
             }
         }
         MeshView view = new MeshView(mesh);
-        view.setMaterial(new PhongMaterial(Color.rgb(58, 128, 48)));
+        view.setMaterial(new PhongMaterial(ThemeTokens.GREEN_GALLERY_TURF));
         view.setCullFace(CullFace.NONE);
         return view;
     }
 
     private static Group buildGreenGalleryAccents() {
         Group g = new Group();
-        MeshView hillTent = new MeshView(createConicalTensileBayMesh(7.2, 7.2, 3.4));
+        MeshView hillTent = new MeshView(createConicalTensileBayMesh(7.0, 7.0, 3.2));
         hillTent.setTranslateX(-79.0);
         hillTent.setTranslateY(15.2);
         hillTent.setTranslateZ(-58.0);
-        hillTent.setMaterial(new PhongMaterial(Color.rgb(245, 246, 242)));
+        hillTent.setMaterial(new PhongMaterial(ThemeTokens.TENSILE_CANOPY));
         hillTent.setCullFace(CullFace.NONE);
         g.getChildren().add(hillTent);
 
-        PhongMaterial brick = new PhongMaterial(Color.rgb(142, 82, 54));
+        PhongMaterial brick = new PhongMaterial(Color.rgb(102, 62, 44));
         for (int i = 0; i < 8; i++) {
             double deg = -165.0 + i * 5.8;
             double rad = Math.toRadians(deg);
@@ -586,7 +567,8 @@ public final class SicsMeshFactory {
             wall.setTranslateX(66.5 * Math.cos(rad));
             wall.setTranslateY(0.65);
             wall.setTranslateZ(73.5 * Math.sin(rad));
-            wall.setRotate(-deg + 90.0);
+            wall.setRotationAxis(Rotate.Y_AXIS);
+            wall.setRotate(90.0 - deg);
             wall.setMaterial(brick);
             g.getChildren().add(wall);
         }
@@ -595,17 +577,17 @@ public final class SicsMeshFactory {
 
     private static Group buildWesternGalleryAndGiantScreen() {
         Group g = new Group();
-        PhongMaterial screenFrame = new PhongMaterial(Color.rgb(28, 32, 38));
-        PhongMaterial steel = new PhongMaterial(Color.rgb(104, 112, 122));
+        PhongMaterial screenFrame = new PhongMaterial(ThemeTokens.ARCH_TRIM);
+        PhongMaterial steel = new PhongMaterial(Color.rgb(88, 96, 108));
 
-        // Giant LED Screen mounted behind/above Western Gallery Row 6 (r = 82.0, clear of all seats!)
         double screenDeg = 169.0;
         double sRad = Math.toRadians(screenDeg);
         double sx = 82.0 * Math.cos(sRad);
         double sz = 89.0 * Math.sin(sRad);
+        double yawToCenter = Math.toDegrees(Math.atan2(-sx, -sz));
 
         for (int p : new int[]{-6, 6}) {
-            Cylinder post = new Cylinder(0.4, 11.0, 8);
+            Cylinder post = new Cylinder(0.38, 11.0, 8);
             post.setTranslateX(sx);
             post.setTranslateY(5.5);
             post.setTranslateZ(sz + p);
@@ -613,22 +595,29 @@ public final class SicsMeshFactory {
             g.getChildren().add(post);
         }
 
-        Box screenCabinet = new Box(1.2, 8.2, 21.0);
+        Box screenCabinet = new Box(21.0, 8.2, 1.2);
         screenCabinet.setTranslateX(sx);
         screenCabinet.setTranslateY(12.6);
         screenCabinet.setTranslateZ(sz);
-        screenCabinet.setRotate(-screenDeg);
+        screenCabinet.setRotationAxis(Rotate.Y_AXIS);
+        screenCabinet.setRotate(yawToCenter);
         screenCabinet.setMaterial(screenFrame);
 
-        Box screenFace = new Box(0.25, 7.0, 19.6);
-        screenFace.setTranslateX(sx + 0.65);
-        screenFace.setTranslateY(12.6);
-        screenFace.setTranslateZ(sz);
-        screenFace.setRotate(-screenDeg);
         PhongMaterial ledMat = new PhongMaterial();
-        ledMat.setDiffuseMap(createGiantScreenTexture(640, 220, "BPL T20 • SYLHET STRIKERS vs RANGPUR RIDERS"));
-        ledMat.setSelfIlluminationMap(ledMat.getDiffuseMap());
+        Image screenImg = createGiantScreenTexture(640, 220, "BPL T20 • SYLHET STRIKERS vs RANGPUR RIDERS");
+        ledMat.setDiffuseMap(screenImg);
+        ledMat.setSelfIlluminationMap(screenImg);
+
+        // Right-side-up Quad placed cleanly 0.68m in front of the cabinet toward the pitch
+        double toCenterLen = Math.hypot(sx, sz);
+        MeshView screenFace = new MeshView(createVerticalQuadMesh(19.6, 7.0));
+        screenFace.setTranslateX(sx + (-sx / toCenterLen) * 0.68);
+        screenFace.setTranslateY(12.6);
+        screenFace.setTranslateZ(sz + (-sz / toCenterLen) * 0.68);
+        screenFace.setRotationAxis(Rotate.Y_AXIS);
+        screenFace.setRotate(yawToCenter);
         screenFace.setMaterial(ledMat);
+        screenFace.setCullFace(CullFace.NONE);
 
         g.getChildren().addAll(screenCabinet, screenFace);
         return g;
@@ -643,17 +632,14 @@ public final class SicsMeshFactory {
         ribbonMat.setDiffuseMap(bannerImg);
         ribbonMat.setSelfIlluminationMap(bannerImg);
 
-        // 1. Field boundary LED perimeter ribbon wrapping entire oval
-        MeshView perimeterRibbon = new MeshView(createCurvedRibbonMesh(0, 360, 63.2, 71.2, 0.05, 1.15, 72));
+        MeshView perimeterRibbon = new MeshView(createCurvedRibbonMesh(0, 360, 63.2, 71.2, 0.05, 1.15, 72, true));
         perimeterRibbon.setMaterial(ribbonMat);
         perimeterRibbon.setCullFace(CullFace.NONE);
 
-        // 2. Eastern Gallery / Club House Upper Tier front LED fascia ribbon (video signature!)
-        MeshView upperFasciaRibbon = new MeshView(createCurvedRibbonMesh(-56, 59, 76.6, 84.6, 8.35, 9.55, 36));
+        MeshView upperFasciaRibbon = new MeshView(createCurvedRibbonMesh(-56, 59, 76.6, 84.6, 8.35, 9.55, 36, true));
         upperFasciaRibbon.setMaterial(ribbonMat);
         upperFasciaRibbon.setCullFace(CullFace.NONE);
 
-        // 3. North Grand Stand upper fascia ribbon (East & West wings)
         MeshView northWestRibbon = new MeshView(createLinearRibbonMesh(-45, -13, -84.4, 7.55, 8.70));
         northWestRibbon.setMaterial(ribbonMat);
         northWestRibbon.setCullFace(CullFace.NONE);
@@ -671,19 +657,16 @@ public final class SicsMeshFactory {
         return g;
     }
 
-    public static MeshView createCurvedRibbonMeshViewForTest() {
-        return new MeshView(createCurvedRibbonMesh(-56, 59, 76.6, 84.6, 8.35, 9.55, 24));
-    }
-
     private static TriangleMesh createCurvedRibbonMesh(
-            double degStart, double degEnd, double rx, double rz, double yBot, double yTop, int segments) {
+            double degStart, double degEnd, double rx, double rz,
+            double yBot, double yTop, int segments, boolean flipUForInteriorReadability) {
         TriangleMesh mesh = new TriangleMesh();
         for (int i = 0; i <= segments; i++) {
             double t = (double) i / segments;
             double rad = Math.toRadians(degStart + (degEnd - degStart) * t);
             float x = (float) (rx * Math.cos(rad));
             float z = (float) (rz * Math.sin(rad));
-            float u = (float) (t * 4.0);
+            float u = (float) ((flipUForInteriorReadability ? (1.0 - t) : t) * 4.0);
             mesh.getPoints().addAll(x, (float) yTop, z);
             mesh.getPoints().addAll(x, (float) yBot, z);
             mesh.getTexCoords().addAll(u, 0f, u, 1f);
@@ -712,20 +695,63 @@ public final class SicsMeshFactory {
         return mesh;
     }
 
+    private static TriangleMesh createVerticalQuadMesh(double width, double height) {
+        TriangleMesh mesh = new TriangleMesh();
+        float hw = (float) (width * 0.5);
+        float hh = (float) (height * 0.5);
+        mesh.getPoints().addAll(
+                -hw,  hh, 0f,
+                -hw, -hh, 0f,
+                 hw,  hh, 0f,
+                 hw, -hh, 0f
+        );
+        mesh.getTexCoords().addAll(0f, 0f, 0f, 1f, 1f, 0f, 1f, 1f);
+        mesh.getFaces().addAll(0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 3, 3);
+        return mesh;
+    }
+
+    private static TriangleMesh createContouredHillMesh(double cx, double cz, double rx, double rz, double peakHeight) {
+        TriangleMesh mesh = new TriangleMesh();
+        int rings = 6;
+        int segs = 16;
+        for (int r = 0; r < rings; r++) {
+            double rt = (double) r / (rings - 1); // 0 = crest, 1 = base
+            double radX = rx * rt;
+            double radZ = rz * rt;
+            double y = peakHeight * Math.pow(Math.cos(rt * Math.PI * 0.5), 1.4) - 0.3;
+            for (int s = 0; s < segs; s++) {
+                double a = 2.0 * Math.PI * s / segs;
+                mesh.getPoints().addAll((float) (cx + radX * Math.cos(a)), (float) y, (float) (cz + radZ * Math.sin(a)));
+                mesh.getTexCoords().addAll((float) s / segs, (float) rt);
+            }
+        }
+        for (int r = 0; r < rings - 1; r++) {
+            for (int s = 0; s < segs; s++) {
+                int sNext = (s + 1) % segs;
+                int p0 = r * segs + s;
+                int p1 = r * segs + sNext;
+                int p2 = (r + 1) * segs + s;
+                int p3 = (r + 1) * segs + sNext;
+                mesh.getFaces().addAll(p0, p0, p2, p2, p1, p1);
+                mesh.getFaces().addAll(p1, p1, p2, p2, p3, p3);
+            }
+        }
+        return mesh;
+    }
+
     public static Group buildFloodlightTowers() {
         Group towers = new Group();
-        PhongMaterial trussMat = new PhongMaterial(Color.rgb(156, 166, 178));
-        PhongMaterial headMat = new PhongMaterial(Color.rgb(245, 248, 255));
+        PhongMaterial trussMat = new PhongMaterial(Color.rgb(118, 126, 138));
+        PhongMaterial headMat = new PhongMaterial(Color.rgb(245, 240, 224));
         headMat.setSelfIlluminationMap(createLedBannerTexture(64, 64, "•••••"));
 
         for (double[] spec : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
             Group tower = new Group();
             double x = spec[0], yBase = spec[1], z = spec[2], height = spec[3];
 
-            // 4-legged open-lattice steel truss silhouette
             for (double ox : new double[]{-1.1, 1.1}) {
                 for (double oz : new double[]{-1.1, 1.1}) {
-                    Cylinder leg = new Cylinder(0.18, height, 6);
+                    Cylinder leg = new Cylinder(0.16, height, 6);
                     leg.setTranslateX(x + ox);
                     leg.setTranslateY(yBase + height * 0.5);
                     leg.setTranslateZ(z + oz);
@@ -734,7 +760,7 @@ public final class SicsMeshFactory {
                 }
             }
             for (int ring = 1; ring <= 6; ring++) {
-                Box brace = new Box(2.4, 0.25, 2.4);
+                Box brace = new Box(2.4, 0.22, 2.4);
                 brace.setTranslateX(x);
                 brace.setTranslateY(yBase + (height / 6.5) * ring);
                 brace.setTranslateZ(z);
@@ -742,12 +768,15 @@ public final class SicsMeshFactory {
                 tower.getChildren().add(brace);
             }
 
-            Box lampPanel = new Box(10.0, 6.4, 1.2);
+            Box lampPanel = new Box(9.6, 5.8, 1.1);
             lampPanel.setTranslateX(x);
-            lampPanel.setTranslateY(yBase + height + 1.6);
+            lampPanel.setTranslateY(yBase + height + 1.4);
             lampPanel.setTranslateZ(z);
-            double angleToCenter = Math.toDegrees(Math.atan2(-x, -z));
-            lampPanel.setRotate(angleToCenter);
+            double yawToCenter = Math.toDegrees(Math.atan2(-x, -z));
+            lampPanel.getTransforms().addAll(
+                    new Rotate(yawToCenter, Rotate.Y_AXIS),
+                    new Rotate(-18.0, Rotate.X_AXIS)
+            );
             lampPanel.setMaterial(headMat);
 
             tower.getChildren().add(lampPanel);
@@ -756,54 +785,15 @@ public final class SicsMeshFactory {
         return towers;
     }
 
-    public static Group buildVolumetricLightCones() {
-        Group cones = new Group();
-        PhongMaterial beamMat = new PhongMaterial(Color.rgb(255, 248, 220, 0.08));
-        for (double[] spec : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
-            double x = spec[0], yTop = spec[1] + spec[3] + 1.0, z = spec[2];
-            double dx = -x * 0.55;
-            double dy = -yTop * 0.88;
-            double dz = -z * 0.55;
-            double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-
-            Cylinder beam = new Cylinder(14.0, len, 14);
-            beam.setTranslateX(x + dx * 0.5);
-            beam.setTranslateY(yTop + dy * 0.5);
-            beam.setTranslateZ(z + dz * 0.5);
-            // Tilt cone gently inward toward center pitch
-            double yaw = Math.toDegrees(Math.atan2(dx, dz));
-            double tilt = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, -dy / len))));
-            beam.getTransforms().addAll(
-                    new javafx.scene.transform.Rotate(yaw, javafx.scene.transform.Rotate.Y_AXIS),
-                    new javafx.scene.transform.Rotate(tilt, javafx.scene.transform.Rotate.X_AXIS)
-            );
-            beam.setMaterial(beamMat);
-            beam.setMouseTransparent(true);
-            cones.getChildren().add(beam);
-        }
-        return cones;
-    }
-
     public static TriangleMesh createConicalTensileBayMesh(double halfWidth, double halfDepth, double peakHeight) {
         TriangleMesh mesh = new TriangleMesh();
         float w = (float) halfWidth;
         float d = (float) halfDepth;
         float h = (float) peakHeight;
 
-        mesh.getPoints().addAll(
-                0f, h, 0f,
-                -w, 0f, -d,
-                w, 0f, -d,
-                w, 0f, d,
-                -w, 0f, d
-        );
+        mesh.getPoints().addAll(0f, h, 0f, -w, 0f, -d, w, 0f, -d, w, 0f, d, -w, 0f, d);
         mesh.getTexCoords().addAll(0.5f, 0.5f, 0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f);
-        mesh.getFaces().addAll(
-                0, 0, 1, 1, 2, 2,
-                0, 0, 2, 2, 3, 3,
-                0, 0, 3, 3, 4, 4,
-                0, 0, 4, 4, 1, 1
-        );
+        mesh.getFaces().addAll(0, 0, 1, 1, 2, 2, 0, 0, 2, 2, 3, 3, 0, 0, 3, 3, 4, 4, 0, 0, 4, 4, 1, 1);
         return mesh;
     }
 
@@ -833,12 +823,12 @@ public final class SicsMeshFactory {
         float x0 = cx - hx, x1 = cx + hx;
         float y0 = cy - hy, y1 = cy + hy;
         float z0 = cz - hz, z1 = cz + hz;
-        addQuadToMesh(pts, faces, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1); // Top
-        addQuadToMesh(pts, faces, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0); // Bottom
-        addQuadToMesh(pts, faces, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1); // Front +Z
-        addQuadToMesh(pts, faces, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0); // Back -Z
-        addQuadToMesh(pts, faces, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0); // Left -X
-        addQuadToMesh(pts, faces, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1); // Right +X
+        addQuadToMesh(pts, faces, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1);
+        addQuadToMesh(pts, faces, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0);
+        addQuadToMesh(pts, faces, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+        addQuadToMesh(pts, faces, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);
+        addQuadToMesh(pts, faces, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
+        addQuadToMesh(pts, faces, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
     }
 
     private static void addQuadToMesh(List<Float> pts, List<Integer> faces,

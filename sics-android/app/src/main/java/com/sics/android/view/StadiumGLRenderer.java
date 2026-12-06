@@ -297,31 +297,31 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
     private void buildStaticSicsMesh() {
         List<Float> v = new ArrayList<>(60_000);
-        addBox(v, 0, -0.3f, 0, 340, 0.3f, 340, 0.10f, 0.17f, 0.11f);
+        addBox(v, 0, -0.3f, 0, 340, 0.3f, 340, 0.07f, 0.11f, 0.08f);
 
         int segs = 48;
         for (int i = 0; i < segs; i++) {
             double a0 = 2.0 * Math.PI * i / segs;
             double a1 = 2.0 * Math.PI * (i + 1) / segs;
-            float stripe = (i % 2 == 0) ? 0.22f : 0.27f;
+            float stripe = (i % 2 == 0) ? 0.12f : 0.15f;
             addTri(v, 0, 0.02f, 0,
                     (float) (64 * Math.cos(a0)), 0.02f, (float) (72 * Math.sin(a0)),
                     (float) (64 * Math.cos(a1)), 0.02f, (float) (72 * Math.sin(a1)),
-                    stripe, 0.54f, 0.20f);
+                    stripe, 0.31f, 0.15f);
         }
 
         // Center pitch square (5 pitches)
-        addBox(v, 0, 0.08f, 0, 16.5f, 0.04f, 22.8f, 0.38f, 0.56f, 0.24f);
+        addBox(v, 0, 0.08f, 0, 16.5f, 0.04f, 22.8f, 0.18f, 0.37f, 0.20f);
         for (int i = -2; i <= 2; i++) {
-            addBox(v, i * 3.15f, 0.12f, 0, 2.5f, 0.04f, 20.1f, 0.78f, 0.69f, 0.50f);
+            addBox(v, i * 3.15f, 0.12f, 0, 2.5f, 0.04f, 20.1f, 0.60f, 0.53f, 0.40f);
         }
 
         // True stepped concrete/grass risers directly from StandGeometrySpec
         for (StandGeometrySpec spec : SylhetStadiumBlueprint.getStandSpecs()) {
             boolean isGreen = spec.getCategory() == StandCategory.GREEN_GALLERY;
-            float cr = isGreen ? 0.24f : 0.27f;
-            float cg = isGreen ? 0.54f : 0.29f;
-            float cb = isGreen ? 0.20f : 0.33f;
+            float cr = isGreen ? 0.14f : 0.16f;
+            float cg = isGreen ? 0.31f : 0.17f;
+            float cb = isGreen ? 0.16f : 0.20f;
 
             double depthStep = spec.isLinearNorthWing()
                     ? Math.abs(spec.getROuterZ() - spec.getRInnerZ()) / Math.max(1, spec.getRows() - 1)
@@ -418,15 +418,15 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
                 r = 0.96f; g = 0.68f; b = 0.18f;
                 scale = 1.08f;
             } else if (s.getStatus() == SeatStatus.BOOKED) {
-                r = 0.30f; g = 0.32f; b = 0.35f;
+                r = 0.11f; g = 0.12f; b = 0.15f;
             } else if (StandCategory.GREEN_GALLERY.name().equals(s.getStandCode())) {
-                r = 0.34f; g = 0.68f; b = 0.27f;
+                r = 0.18f; g = 0.40f; b = 0.21f;
             } else if (s.getStandCode().startsWith("GRAND_STAND")) {
-                r = 0.48f; g = 0.34f; b = 0.25f;
+                r = 0.45f; g = 0.33f; b = 0.23f;
             } else if (s.getSeatNumber() % 7 <= 1) {
-                r = 0.66f; g = 0.17f; b = 0.16f;
+                r = 0.46f; g = 0.15f; b = 0.16f;
             } else {
-                r = 0.13f; g = 0.50f; b = 0.24f;
+                r = 0.13f; g = 0.34f; b = 0.22f;
             }
 
             float sx = (float) s.getPosX();

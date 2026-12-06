@@ -32,8 +32,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Interactive JavaFX 3D viewport rendering SICS with sculpted stadium chairs,
- * exact stepped risers, scrolling LED fascia ribbons, and twilight floodlight cones.
+ * Interactive JavaFX 3D viewport rendering SICS with upright sculpted chairs,
+ * exact stepped risers, scrolling LED fascia ribbons, and Nocturnal Architectural lighting.
  */
 public final class Stadium3DView {
 
@@ -43,19 +43,19 @@ public final class Stadium3DView {
     private final Group worldGroup;
     private final Group seatsGroup;
     private final AmbientLight ambientLight;
-    private final Group floodlightBeamsGroup;
+    private final Group floodlightLightsGroup;
     private final List<MeshView> scrollingLedRibbons = new ArrayList<>();
     private final Map<Long, MeshView> seatNodes = new HashMap<>();
 
     private final TriangleMesh sculptedSeatMesh = SicsMeshFactory.createSculptedSeatMesh();
     private final TriangleMesh greenMatMesh = SicsMeshFactory.createGreenGalleryMatMesh();
 
-    private final PhongMaterial tanSeatMat = new PhongMaterial(Color.rgb(122, 88, 64));
-    private final PhongMaterial greenSeatMat = new PhongMaterial(Color.rgb(34, 128, 62));
-    private final PhongMaterial redSeatMat = new PhongMaterial(Color.rgb(168, 42, 40));
-    private final PhongMaterial creamSeatMat = new PhongMaterial(Color.rgb(198, 200, 184));
-    private final PhongMaterial grassSpotMat = new PhongMaterial(Color.rgb(86, 168, 68));
-    private final PhongMaterial bookedMat = new PhongMaterial(Color.rgb(68, 72, 78));
+    private final PhongMaterial tanSeatMat = new PhongMaterial(ThemeTokens.SEAT_TAN_VIP);
+    private final PhongMaterial sageSeatMat = new PhongMaterial(ThemeTokens.SEAT_SAGE);
+    private final PhongMaterial crimsonSeatMat = new PhongMaterial(ThemeTokens.SEAT_CRIMSON);
+    private final PhongMaterial champagneSeatMat = new PhongMaterial(ThemeTokens.SEAT_CHAMPAGNE);
+    private final PhongMaterial grassSpotMat = new PhongMaterial(ThemeTokens.SEAT_LAWN_MAT);
+    private final PhongMaterial bookedMat = new PhongMaterial(ThemeTokens.SEAT_BOOKED);
     private final PhongMaterial rowHighlightMat;
     private final PhongMaterial selectedMat;
 
@@ -67,10 +67,9 @@ public final class Stadium3DView {
         this.controller = controller;
 
         Image amberGlow = SicsMeshFactory.createLedBannerTexture(64, 64, " ");
-        // Self-illuminated warm amber/gold materials matching glowing seats in the reference video
-        this.rowHighlightMat = new PhongMaterial(Color.rgb(245, 174, 48));
+        this.rowHighlightMat = new PhongMaterial(ThemeTokens.SEAT_ROW_GLOW);
         this.rowHighlightMat.setSpecularColor(Color.rgb(255, 224, 130));
-        this.selectedMat = new PhongMaterial(Color.rgb(255, 208, 68));
+        this.selectedMat = new PhongMaterial(ThemeTokens.SEAT_SELECTED_GOLD);
         this.selectedMat.setSpecularColor(Color.WHITE);
         this.selectedMat.setSelfIlluminationMap(amberGlow);
 
@@ -79,17 +78,17 @@ public final class Stadium3DView {
 
         this.seatsGroup = new Group();
         this.ambientLight = new AmbientLight(Color.rgb(112, 118, 128));
-        this.floodlightBeamsGroup = new Group();
+        this.floodlightLightsGroup = new Group();
 
-        PointLight sunLight = new PointLight(Color.rgb(255, 242, 220));
-        sunLight.setTranslateX(-95);
-        sunLight.setTranslateY(165);
-        sunLight.setTranslateZ(-65);
+        PointLight keyLight = new PointLight(Color.rgb(255, 240, 214));
+        keyLight.setTranslateX(-95);
+        keyLight.setTranslateY(165);
+        keyLight.setTranslateZ(-65);
 
         this.worldGroup.getChildren().addAll(
                 ambientLight,
-                sunLight,
-                floodlightBeamsGroup,
+                keyLight,
+                floodlightLightsGroup,
                 SicsMeshFactory.buildStaticArchitectureGroup(scrollingLedRibbons),
                 SicsMeshFactory.buildFloodlightTowers(),
                 seatsGroup
@@ -122,6 +121,8 @@ public final class Stadium3DView {
             seatMesh.setTranslateX(s.getPosX());
             seatMesh.setTranslateY(s.getPosY());
             seatMesh.setTranslateZ(s.getPosZ());
+            // Rotate strictly around Y_AXIS so seats stay upright and face the center pitch
+            seatMesh.setRotationAxis(Rotate.Y_AXIS);
             double facingDeg = Math.toDegrees(Math.atan2(-s.getPosX(), -s.getPosZ()));
             seatMesh.setRotate(facingDeg);
             seatMesh.setUserData(s);
@@ -202,21 +203,20 @@ public final class Stadium3DView {
     }
 
     public void applyLightingMode(LightingMode mode) {
-        floodlightBeamsGroup.getChildren().clear();
+        floodlightLightsGroup.getChildren().clear();
         if (mode == LightingMode.FLOODLIT_NIGHT) {
-            subScene.setFill(Color.rgb(12, 14, 22));
-            ambientLight.setColor(Color.rgb(98, 104, 118));
+            subScene.setFill(ThemeTokens.SKY_NIGHT);
+            ambientLight.setColor(Color.rgb(94, 100, 114));
             for (double[] tower : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
-                PointLight pl = new PointLight(Color.rgb(255, 246, 222));
-                pl.setTranslateX(tower[0]);
-                pl.setTranslateY(tower[1] + tower[3] + 1.0);
-                pl.setTranslateZ(tower[2]);
-                floodlightBeamsGroup.getChildren().add(pl);
+                PointLight pl = new PointLight(Color.rgb(255, 244, 214));
+                pl.setTranslateX(tower[0] * 0.85);
+                pl.setTranslateY(tower[1] + tower[3]);
+                pl.setTranslateZ(tower[2] * 0.85);
+                floodlightLightsGroup.getChildren().add(pl);
             }
-            floodlightBeamsGroup.getChildren().add(SicsMeshFactory.buildVolumetricLightCones());
         } else {
-            subScene.setFill(Color.rgb(162, 202, 232));
-            ambientLight.setColor(Color.rgb(205, 210, 205));
+            subScene.setFill(ThemeTokens.SKY_DAY);
+            ambientLight.setColor(Color.rgb(202, 206, 202));
         }
     }
 
@@ -237,9 +237,9 @@ public final class Stadium3DView {
             return tanSeatMat;
         }
         if (StandCategory.CLUB_HOUSE_UPPER.name().equals(s.getStandCode())) {
-            return creamSeatMat;
+            return champagneSeatMat;
         }
-        return (s.getSeatNumber() % 7 == 0 || s.getSeatNumber() % 7 == 1) ? redSeatMat : greenSeatMat;
+        return (s.getSeatNumber() % 7 == 0 || s.getSeatNumber() % 7 == 1) ? crimsonSeatMat : sageSeatMat;
     }
 
     private void installMouseInteractions() {
