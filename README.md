@@ -1,22 +1,52 @@
-# 3D Venue Ticketing (Pure Java Rebuild — Sylhet International Cricket Stadium)
+# Sylhet International Cricket Stadium (SICS) — 3D Ticketing System
 
-Dedicated project workspace for rebuilding the interactive 3D venue ticketing interface shown in the reference video (**Caldera Arena — Elara: Afterglow World Tour** interaction & 3D sightline flow) using **Java only**, now adapted for **Sylhet International Cricket Stadium (SICS)** with **live selected-seat pricing + 3D sightline view**.
+Interactive 3D stadium seat-sightline and ticketing platform for **Sylhet International Cricket Stadium** built in **Java** using **MVC**, **JavaFX 3D**, **MySQL JDBC**, **Maven**, and a **proper native Java Android app** (OpenGL ES 2.0), with automated **GitHub Releases** builds for **Linux, Windows, macOS, and Android**.
 
-## Constraints & Environment
+## Modules & MVC Architecture
 
-- **Language Constraint:** Pure Java only (no JavaScript/WebGL/browser frontend).
-- **Detected Toolchain:**
-  - OpenJDK `25.0.5`
-  - Apache Maven (`/usr/bin/mvn`)
-- **Current Status:** Documentation & design phase only (no source code generated yet).
+- **`sics-core`** (Java 17 bytecode, zero runtime dependencies): Shared MVC **Model** (`MatchEvent`, `StandSection`, `Seat`, `Booking`), SICS architectural layout (`SylhetStadiumBlueprint`, `SeatCoordinateGenerator` generating ~1,894 interactive seats across all 7 stands), `SplineCameraMath`, `TicketingRepository`, and `MinimalJson`.
+- **`sics-server`** (`mysql-connector-j:8.4.0` + `HttpServer`): MySQL **JDBC DAO** (`JdbcTicketingRepository` with `SELECT ... FOR UPDATE` concurrency safety, `SchemaBootstrapper`) and REST JSON bridge (`/api/matches`, `/api/stands`, `/api/seats`, `/api/bookings`).
+- **`sics-desktop`** (JavaFX 21.0.5 3D + MVC): Interactive 3D SICS viewport (`Grand Stand` 11-gable red roof, `Media Center` trapezoidal portal, 2-tier `Eastern Gallery` with 16 conical tensile roofs, `Green Gallery` terraced hillock, `Western Gallery` + Giant LED Screen, 4 corner floodlight towers), smooth overview -> fly-through -> 360° first-person seat view, live **selected-seat BDT price (`৳`)** HUD, and Direct MySQL JDBC / Server Sync / Offline Demo modes.
+- **`sics-android`** (Native Android Java + OpenGL ES 2.0 + Material UI): Real Android Gradle application (`MainActivity` + `Stadium3DActivity` + `StadiumGLRenderer`) sharing `sics-core`, displaying stand BDT prices, 3D stadium sightlines, seat tap picking, and live booking via `sics-server`.
+
+## Quick Start
+
+### 1. Run Tests
+```bash
+mvn test
+```
+
+### 2. Configure MySQL / MariaDB (Optional for Live Persistence)
+```bash
+cp config/db.properties.example config/db.properties
+# Edit db.user / db.password as needed; tables & SICS seats auto-seed on first connection,
+# or run sql/schema.sql and sql/seed.sql manually.
+```
+
+### 3. Run the MySQL JDBC + REST Bridge Server
+```bash
+mvn -pl sics-server -am -DskipTests package org.apache.maven.plugins:maven-dependency-plugin:3.7.0:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/bundle
+java -cp "sics-server/target/sics-server-1.0.0.jar:sics-server/target/bundle/*" com.sics.server.ServerMain
+```
+*(Pass `--demo` if running without a local MySQL daemon.)*
+
+### 4. Run the JavaFX 3D Desktop App (Linux / Windows / macOS)
+```bash
+mvn -pl sics-desktop javafx:run
+```
+*(Or click `DB / Server` inside the top-left HUD to switch between `MySQL JDBC`, `Server Sync (HTTP)`, and `Offline Demo` live.)*
+
+### 5. Build & Run the Android App (`sics-android`)
+Open `sics-android/` in Android Studio (or run `gradle -p sics-android assembleDebug` with Android SDK installed). Set the server URL to `http://10.0.2.2:8080` on the Android Emulator or your PC's LAN IP (`http://192.168.x.x:8080`) on a physical phone.
+
+### 6. Publish Downloadable Releases on GitHub (Linux, Windows, macOS, Android `.apk`)
+Push this repository to GitHub and either trigger **Actions → Build and Release SICS Multi-Platform Downloads → Run workflow** or push a tag (`git tag v1.0.0 && git push origin v1.0.0`) to generate downloadable `.tar.gz` (Linux), `.zip` (Windows), `.dmg` (macOS), `.apk` (Android), and `SICS-Server-MySQL-JDBC` bundles in **GitHub Releases**.
 
 ## Documentation Index
 
-1. [01 — Video Breakdown & Functional Spec](docs/01-video-breakdown.md)  
-   Reference video interaction model: camera transitions, seat states, LED boards, and HUD layout.
-2. [02 — Pure-Java Architecture Options](docs/02-java-architecture-options.md)  
-   Comparison of Java 3D approaches (LWJGL 3 / OpenGL, JavaFX 3D, jMonkeyEngine) and trade-offs for rendering, shaders, and HUD overlays.
-3. [03 — Phased Rebuild Process](docs/03-build-process.md)  
-   Step-by-step build sequence from empty Maven project to interactive 3D sightline ticketing app.
-4. [04 — Sylhet International Cricket Stadium Data & Spec](docs/04-sylhet-stadium-data.md)  
-   Architectural, spatial, visual, and BDT seat-pricing data for SICS (from Bashat Architects Engineers Ltd. / Context BD & BCB ticketing specs) plus the seat-price + 3D sightline feature plan.
+1. [01 — Video Breakdown & Functional Spec](docs/01-video-breakdown.md)
+2. [02 — Pure-Java Architecture Options](docs/02-java-architecture-options.md)
+3. [03 — Phased Rebuild Process](docs/03-build-process.md)
+4. [04 — Sylhet International Cricket Stadium Data & Spec](docs/04-sylhet-stadium-data.md)
+5. [Design Spec](docs/superpowers/specs/2026-12-06-sylhet-stadium-ticketing-design.md)
+6. [Implementation Plan](docs/superpowers/plans/2026-12-06-sylhet-stadium-ticketing.md)

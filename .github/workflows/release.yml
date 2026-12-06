@@ -1,0 +1,132 @@
+name: Build and Release SICS Multi-Platform Downloads
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run Maven unit tests across all Java modules
+        run: mvn -B test
+
+  package-desktop:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            pkg_type: app-image
+            archive_ext: tar.gz
+          - os: windows-latest
+            platform: windows
+            pkg_type: app-image
+            archive_ext: zip
+          - os: macos-latest
+            platform: macos
+            pkg_type: dmg
+            archive_ext: dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build and stage desktop + server bundles
+        run: |
+          mvn -B -pl sics-desktop -am -DskipTests package org.apache.maven.plugins:maven-dependency-plugin:3.7.0:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/bundle
+          cp sics-desktop/target/sics-desktop-1.0.0.jar sics-desktop/target/bundle/
+          cp sics-server/target/sics-server-1.0.0.jar sics-server/target/bundle/
+        shell: bash
+
+      - name: Package native desktop app via jpackage
+        run: |
+          mkdir -p dist
+          jpackage \
+            --name "SICS-3D-Ticketing" \
+            --app-version "1.0.0" \
+            --input sics-desktop/target/bundle \
+            --main-jar sics-desktop-1.0.0.jar \
+            --main-class com.sics.desktop.DesktopLauncher \
+            --type ${{ matrix.pkg_type }} \
+            --dest dist
+        shell: bash
+
+      - name: Archive platform deliverables
+        run: |
+          if [ "${{ matrix.platform }}" = "linux" ]; then
+            tar -czf "dist/SICS-3D-Ticketing-linux-x64.tar.gz" -C dist "SICS-3D-Ticketing"
+          elif [ "${{ matrix.platform }}" = "windows" ]; then
+            powershell -Command "Compress-Archive -Path 'dist/SICS-3D-Ticketing' -DestinationPath 'dist/SICS-3D-Ticketing-windows-x64.zip'"
+          elif [ "${{ matrix.platform }}" = "macos" ]; then
+            mv dist/SICS-3D-Ticketing-*.dmg "dist/SICS-3D-Ticketing-macos.dmg" || true
+          fi
+          tar -czf "dist/SICS-Server-MySQL-JDBC-${{ matrix.platform }}.tar.gz" -C sics-server/target bundle -C ../.. sql config
+        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: |
+            dist/SICS-3D-Ticketing-*.tar.gz
+            dist/SICS-3D-Ticketing-*.zip
+            dist/SICS-3D-Ticketing-*.dmg
+            dist/SICS-Server-MySQL-JDBC-*.tar.gz
+
+  package-android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - name: Build Android APK
+        run: gradle -p sics-android assembleDebug --no-daemon
+      - name: Rename APK for release
+        run: cp sics-android/app/build/outputs/apk/debug/app-debug.apk SICS-3D-Ticketing-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: SICS-3D-Ticketing-android.apk
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [ package-desktop, package-android ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Copy SQL schema and seed scripts
+        run: cp sql/schema.sql sql/seed.sql config/db.properties.example release-artifacts/
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.0-{0}', github.run_number) }}
+          name: "Sylhet International Cricket Stadium 3D Ticketing (${{ github.ref_name }})"
+          files: release-artifacts/*
+          generate_release_notes: true
