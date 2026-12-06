@@ -67,6 +67,8 @@ public final class Stadium3DView {
     private double lastMouseX;
     private double lastMouseY;
     private boolean dragging;
+    private boolean pointerDown;
+    private long lastHoverPickNanos;
     private String lastBatchKey = "";
 
     public Stadium3DView(MainController controller) {
@@ -126,7 +128,7 @@ public final class Stadium3DView {
         this.camera.setNearClip(0.4);
         this.camera.setFarClip(1200.0);
 
-        this.subScene = new SubScene(worldGroup, 1280, 760, true, SceneAntialiasing.BALANCED);
+        this.subScene = new SubScene(worldGroup, 1280, 760, true, SceneAntialiasing.DISABLED);
         this.subScene.setCamera(camera);
         applyLightingMode(controller.getModel().getLightingMode());
         installMouseInteractions();
@@ -227,21 +229,18 @@ public final class Stadium3DView {
         }
     }
 
+    public boolean isUserDragging() {
+        return pointerDown;
+    }
+
     public void applyLightingMode(LightingMode mode) {
         floodlightLightsGroup.getChildren().clear();
         skyDomeGroup.getChildren().setAll(SicsMeshFactory.buildAtmosphericSkyDome(mode));
         if (mode == LightingMode.FLOODLIT_NIGHT) {
             subScene.setFill(ThemeTokens.SKY_NIGHT);
-            ambientLight.setColor(Color.rgb(78, 86, 102));
-            keyDirLight.setColor(Color.rgb(244, 224, 198));
-            fillDirLight.setColor(Color.rgb(106, 128, 162));
-            for (double[] tower : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
-                PointLight pl = new PointLight(Color.rgb(255, 244, 216));
-                pl.setTranslateX(tower[0] * 0.85);
-                pl.setTranslateY(tower[1] + tower[3]);
-                pl.setTranslateZ(tower[2] * 0.85);
-                floodlightLightsGroup.getChildren().add(pl);
-            }
+            ambientLight.setColor(Color.rgb(92, 100, 118));
+            keyDirLight.setColor(Color.rgb(250, 232, 206));
+            fillDirLight.setColor(Color.rgb(118, 140, 176));
         } else {
             subScene.setFill(ThemeTokens.SKY_DAY);
             ambientLight.setColor(Color.rgb(142, 148, 158));
@@ -264,7 +263,10 @@ public final class Stadium3DView {
             lastMouseX = e.getSceneX();
             lastMouseY = e.getSceneY();
             dragging = false;
+            pointerDown = true;
         });
+
+        subScene.setOnMouseReleased(e -> pointerDown = false);
 
         subScene.setOnMouseDragged(e -> {
             double dx = e.getSceneX() - lastMouseX;
@@ -291,7 +293,16 @@ public final class Stadium3DView {
         });
 
         subScene.setOnMouseMoved(e -> {
-            Seat seat = extractSeat(e.getPickResult());
+            CameraMode mode = controller.getCameraRig().getMode();
+            if (mode == CameraMode.OVERVIEW || mode == CameraMode.FLY_TO_OVERVIEW) {
+                return;
+            }
+            long now = System.nanoTime();
+            if (now - lastHoverPickNanos < 32_000_000L) {
+                return;
+            }
+            lastHoverPickNanos = now;
+            Seat seat = extractSeat(e.getPickResult(), false);
             if (seat != controller.getModel().getHoveredSeat()) {
                 controller.hoverSeat(seat);
             }
@@ -299,23 +310,42 @@ public final class Stadium3DView {
 
         subScene.setOnMouseClicked(e -> {
             if (dragging) return;
-            Seat seat = extractSeat(e.getPickResult());
+            Seat seat = extractSeat(e.getPickResult(), true);
             if (seat != null) {
                 controller.clickSeatIn3D(seat);
             }
         });
     }
 
-    private Seat extractSeat(PickResult result) {
+    private Seat extractSeat(PickResult result, boolean allowStandSnap) {
         if (result == null) return null;
         Node node = result.getIntersectedNode();
-        if (node != null && node.getUserData() instanceof Seat seat) {
+        if (node == null) return null;
+        if (node.getUserData() instanceof Seat seat) {
             return seat;
         }
-        if (node != null && node.getParent() == batchedSeatsGroup && result.getIntersectedPoint() != null) {
-            Point3D hit = result.getIntersectedPoint();
+        Point3D localHit = result.getIntersectedPoint();
+        if (localHit == null) return null;
+        Point3D worldHit = worldGroup.sceneToLocal(node.localToScene(localHit));
+        if (worldHit == null) return null;
+
+        boolean isOverview = controller.getCameraRig().getMode() == CameraMode.OVERVIEW
+                || controller.getCameraRig().getMode() == CameraMode.FLY_TO_OVERVIEW;
+
+        if (node.getParent() == batchedSeatsGroup) {
             return SicsMeshFactory.findNearestSeat(
-                    controller.getModel().getSeats(), hit.getX(), hit.getY(), hit.getZ(), 1.8);
+                    controller.getModel().getSeats(), worldHit.getX(), worldHit.getY(), worldHit.getZ(),
+                    isOverview ? 8.0 : 2.2);
+        }
+
+        // In Overview (or when clicking a riser terrace/step inside a stand), snap cleanly to nearest block seat!
+        if (allowStandSnap && ("STAND_SURFACE".equals(node.getUserData()) || isOverview)) {
+            double distFromCenter = Math.hypot(worldHit.getX(), worldHit.getZ());
+            if (distFromCenter >= 64.0 && distFromCenter <= 106.0) {
+                return SicsMeshFactory.findNearestSeat(
+                        controller.getModel().getSeats(), worldHit.getX(), worldHit.getY(), worldHit.getZ(),
+                        isOverview ? 14.0 : 2.8);
+            }
         }
         return null;
     }

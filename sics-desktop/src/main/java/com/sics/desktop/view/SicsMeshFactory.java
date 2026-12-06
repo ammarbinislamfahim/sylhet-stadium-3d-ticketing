@@ -354,26 +354,119 @@ public final class SicsMeshFactory {
         return img;
     }
 
-    /** Smooth organic tea-estate horizon map fading gracefully into twilight mist (no checkerboard grid). */
+    /**
+     * ContextBD SICS Master-Plan Site Map (1024x1024 across 770m x 770m valley = 1 draw call):
+     * - Circular Perimeter Boulevard, Lakatura Main Approach Road & Airport Spur
+     * - Main Gate-01 North VIP Arrival Plaza, Eastern Spectator Entry Plaza & Parking Courts
+     * - NE Lakatura Retention Lake, SW Outer Practice Ground (Ground 2), and Tea-Estate Contours fading into twilight fog
+     */
     public static Image createTerrainHorizonTexture(int size) {
-        WritableImage img = new WritableImage(size, size);
-        PixelWriter pw = img.getPixelWriter();
-        double half = size * 0.5;
-        Color fogEdge = Color.rgb(12, 16, 30);
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                double dx = (x - half) / half;
-                double dy = (y - half) / half;
-                double r = Math.hypot(dx, dy);
-                double westTeaTint = dx < -0.15 ? 1.08 : 0.96;
-                int hash = ((x * 1640531513) ^ (y * 265443576)) & 0xFF;
-                double noise = 0.96 + (hash / 255.0) * 0.08;
-                Color grass = ThemeTokens.TERRAIN_HILL.deriveColor(0, 1.0, westTeaTint * noise, 1.0);
-                double fogFactor = smoothstep(0.50, 0.98, r);
-                pw.setColor(x, y, grass.interpolate(fogEdge, fogFactor));
-            }
+        BufferedImage buf = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = buf.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // 1) Base Lakatura tea-garden grass gradient
+        g.setColor(new java.awt.Color(24, 52, 33));
+        g.fillRect(0, 0, size, size);
+
+        // Subtle West/NW tea-estate hillside contour bands
+        g.setStroke(new java.awt.BasicStroke(Math.max(4f, size * 0.012f)));
+        for (int ring = 0; ring < 9; ring++) {
+            float radius = size * (0.20f + ring * 0.036f);
+            g.setColor(ring % 2 == 0 ? new java.awt.Color(30, 64, 40, 140) : new java.awt.Color(20, 44, 28, 130));
+            g.drawOval((int) (size * 0.34 - radius), (int) (size * 0.36 - radius), (int) (radius * 2), (int) (radius * 2));
         }
-        return img;
+
+        // Helper scale: 770m (-385..+385) mapped to [0..size]
+        final double sc = size / 770.0;
+        final double ox = size * 0.5;
+        final double oy = size * 0.5;
+
+        // 2) NE Retention Lake / Water Body beside the East approach
+        double lakeX = ox + 162 * sc, lakeY = oy - 78 * sc;
+        g.setColor(new java.awt.Color(42, 54, 48));
+        g.fillOval((int) (lakeX - 42 * sc), (int) (lakeY - 26 * sc), (int) (84 * sc), (int) (52 * sc));
+        g.setColor(new java.awt.Color(20, 52, 80));
+        g.fillOval((int) (lakeX - 38 * sc), (int) (lakeY - 23 * sc), (int) (76 * sc), (int) (46 * sc));
+        g.setColor(new java.awt.Color(38, 78, 110, 90));
+        g.fillOval((int) (lakeX - 24 * sc), (int) (lakeY - 14 * sc), (int) (48 * sc), (int) (26 * sc));
+
+        // 3) SW Outer Practice Ground (Ground 2 - 8.73 acres) + 3 clay practice strips
+        double pgX = ox - 92 * sc, pgY = oy + 178 * sc;
+        g.setColor(new java.awt.Color(32, 82, 42));
+        g.fillOval((int) (pgX - 46 * sc), (int) (pgY - 34 * sc), (int) (92 * sc), (int) (68 * sc));
+        g.setStroke(new java.awt.BasicStroke((float) (1.2 * sc)));
+        g.setColor(new java.awt.Color(196, 210, 198, 180));
+        g.drawOval((int) (pgX - 44 * sc), (int) (pgY - 32 * sc), (int) (88 * sc), (int) (64 * sc));
+        g.setColor(new java.awt.Color(148, 134, 102));
+        g.fillRect((int) (pgX - 4 * sc), (int) (pgY - 9 * sc), (int) (8 * sc), (int) (18 * sc));
+
+        // 4) Main Gate-01 North Arrival Courtyard Plaza & East Concourse Forecourt
+        g.setColor(new java.awt.Color(48, 55, 68));
+        g.fillRoundRect((int) (ox - 48 * sc), (int) (oy - 122 * sc), (int) (96 * sc), (int) (28 * sc), (int) (10 * sc), (int) (10 * sc));
+        g.fillOval((int) (ox + 84 * sc), (int) (oy - 48 * sc), (int) (34 * sc), (int) (96 * sc));
+
+        // VIP & Public Parking Courts (North-West & South-East)
+        g.fillRoundRect((int) (ox - 92 * sc), (int) (oy - 134 * sc), (int) (38 * sc), (int) (24 * sc), (int) (6 * sc), (int) (6 * sc));
+        g.fillRoundRect((int) (ox + 56 * sc), (int) (oy + 114 * sc), (int) (54 * sc), (int) (34 * sc), (int) (6 * sc), (int) (6 * sc));
+
+        // Painted white parking bays
+        g.setStroke(new java.awt.BasicStroke((float) Math.max(1.0, 0.7 * sc)));
+        g.setColor(new java.awt.Color(200, 208, 220, 165));
+        for (int p = 0; p < 8; p++) {
+            int pxN = (int) (ox + (-88 + p * 4.5) * sc);
+            g.drawLine(pxN, (int) (oy - 132 * sc), pxN, (int) (oy - 124 * sc));
+            int pxS = (int) (ox + (60 + p * 6.2) * sc);
+            g.drawLine(pxS, (int) (oy + 117 * sc), pxS, (int) (oy + 127 * sc));
+        }
+
+        // 5) Stadium Loop Perimeter Road + North Lakatura Road + East Airport Avenue + South Link
+        g.setColor(new java.awt.Color(56, 63, 76));
+        g.setStroke(new java.awt.BasicStroke((float) (13.0 * sc), java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+        drawSiteRoads(g, ox, oy, sc);
+
+        g.setColor(new java.awt.Color(24, 28, 36));
+        g.setStroke(new java.awt.BasicStroke((float) (10.2 * sc), java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+        drawSiteRoads(g, ox, oy, sc);
+
+        // Crisp dashed lane centerline
+        float dashLen = (float) Math.max(4f, 6.0 * sc);
+        g.setColor(new java.awt.Color(216, 204, 152, 165));
+        g.setStroke(new java.awt.BasicStroke((float) Math.max(1f, 0.75 * sc),
+                java.awt.BasicStroke.CAP_BUTT, java.awt.BasicStroke.JOIN_ROUND, 10f, new float[]{dashLen, dashLen}, 0f));
+        drawSiteRoads(g, ox, oy, sc);
+
+        // 6) Smooth radial twilight mist blending outer edges cleanly into sky dome horizon
+        RadialGradientPaint horizonMist = new RadialGradientPaint(
+                new Point2D.Float(size * 0.5f, size * 0.5f),
+                size * 0.50f,
+                new float[]{0.0f, 0.48f, 0.80f, 1.0f},
+                new java.awt.Color[]{
+                        new java.awt.Color(10, 14, 28, 0),
+                        new java.awt.Color(10, 14, 28, 0),
+                        new java.awt.Color(10, 14, 28, 175),
+                        new java.awt.Color(8, 11, 22, 255)
+                });
+        g.setPaint(horizonMist);
+        g.fillRect(0, 0, size, size);
+        g.dispose();
+
+        WritableImage out = new WritableImage(size, size);
+        int[] argb = buf.getRGB(0, 0, size, size, null, 0, size);
+        out.getPixelWriter().setPixels(0, 0, size, size, PixelFormat.getIntArgbInstance(), argb, 0, size);
+        return out;
+    }
+
+    private static void drawSiteRoads(Graphics2D g, double ox, double oy, double sc) {
+        // Circular stadium loop avenue
+        g.drawOval((int) (ox - 112 * sc), (int) (oy - 118 * sc), (int) (224 * sc), (int) (236 * sc));
+        // North Main Gate-01 approach highway
+        g.drawLine((int) ox, (int) (oy - 118 * sc), (int) (ox - 24 * sc), 0);
+        // Eastern approach road curving toward Sylhet Airport Road (+X, +Z)
+        g.drawLine((int) (ox + 112 * sc), (int) (oy - 8 * sc), (int) (ox + 380 * sc), (int) (oy + 110 * sc));
+        // South service road linking Media Center & Outer Practice Ground (Ground 2)
+        g.drawLine((int) ox, (int) (oy + 118 * sc), (int) (ox - 40 * sc), (int) (oy + 380 * sc));
+        g.drawLine((int) (ox - 92 * sc), (int) (oy + 74 * sc), (int) (ox - 148 * sc), (int) (oy + 148 * sc));
     }
 
     /** Architectural VIP lounge window facade with warm interior cove illumination. */
@@ -502,28 +595,28 @@ public final class SicsMeshFactory {
         return out;
     }
 
-    /** Smooth-shaded ergonomic bucket stadium chair using VertexFormat.POINT_NORMAL_TEXCOORD. */
+    /** Smooth-shaded, low-poly CPU/GPU-friendly bucket chair (~150 tris, still rounded via VertexFormat normals). */
     public static TriangleMesh createSculptedSeatMesh() {
         MeshDataBuilder b = new MeshDataBuilder(false);
-        b.addLoftedTubeRing(0f, -0.42f, -0.02f, 0.13f, 0f, -0.34f, -0.02f, 0.08f, 10);
-        b.addLoftedTubeRing(0f, -0.34f, -0.02f, 0.08f, 0f, -0.06f, 0.00f, 0.09f, 10);
+        b.addLoftedTubeRing(0f, -0.42f, -0.02f, 0.13f, 0f, -0.34f, -0.02f, 0.08f, 6);
+        b.addLoftedTubeRing(0f, -0.34f, -0.02f, 0.08f, 0f, -0.06f, 0.00f, 0.09f, 6);
 
-        float[] zSlices = {-0.20f, -0.09f, 0.04f, 0.17f, 0.25f, 0.28f};
-        float[] xRadii = {0.20f, 0.25f, 0.26f, 0.25f, 0.22f, 0.17f};
-        float[] yTops = {0.04f, 0.03f, 0.03f, 0.035f, 0.01f, -0.04f};
-        float[] yBots = {-0.05f, -0.06f, -0.06f, -0.055f, -0.08f, -0.10f};
-        b.addRoundedLoftSlab(zSlices, xRadii, yTops, yBots, 8);
+        float[] zSlices = {-0.20f, -0.02f, 0.16f, 0.27f};
+        float[] xRadii = {0.20f, 0.25f, 0.24f, 0.17f};
+        float[] yTops = {0.04f, 0.03f, 0.03f, -0.03f};
+        float[] yBots = {-0.05f, -0.06f, -0.06f, -0.09f};
+        b.addRoundedLoftSlab(zSlices, xRadii, yTops, yBots, 4);
 
-        int xSegs = 8;
-        int ySegs = 4;
-        float[] rowY = {0.02f, 0.19f, 0.37f, 0.54f};
-        float[] rowW = {0.24f, 0.25f, 0.24f, 0.20f};
-        float[] rowZ = {-0.17f, -0.20f, -0.22f, -0.25f};
-        float[] cupCurve = {0.06f, 0.07f, 0.065f, 0.05f};
+        int xSegs = 4;
+        int ySegs = 3;
+        float[] rowY = {0.02f, 0.28f, 0.54f};
+        float[] rowW = {0.24f, 0.25f, 0.20f};
+        float[] rowZ = {-0.17f, -0.21f, -0.25f};
+        float[] cupCurve = {0.06f, 0.07f, 0.05f};
         b.addCurvedShell(xSegs, ySegs, rowY, rowW, rowZ, cupCurve, 0.052f);
 
         for (float side : new float[]{-1f, 1f}) {
-            b.addCurvedArmrest(side * 0.26f);
+            b.addLoftedTubeRing(side * 0.25f, 0.22f, -0.14f, 0.026f, side * 0.25f, 0.17f, 0.15f, 0.024f, 5);
         }
         return b.buildSmooth();
     }
@@ -543,6 +636,7 @@ public final class SicsMeshFactory {
         Group root = new Group();
         root.getChildren().addAll(
                 buildLandscapeAndPitch(),
+                buildExteriorMasterPlanStructures(),
                 buildOuterStadiumConcourseShell(),
                 buildAllSteppedRiserStands(),
                 buildGrandStandNorth(),
@@ -566,7 +660,7 @@ public final class SicsMeshFactory {
 
         MeshView terrain = new MeshView(createContinuousLakaturaTerrainMesh());
         PhongMaterial terrainMat = new PhongMaterial();
-        terrainMat.setDiffuseMap(createTerrainHorizonTexture(256));
+        terrainMat.setDiffuseMap(createTerrainHorizonTexture(1024));
         terrain.setMaterial(terrainMat);
         terrain.setCullFace(CullFace.NONE);
         g.getChildren().add(terrain);
@@ -616,7 +710,7 @@ public final class SicsMeshFactory {
     }
 
     private static TriangleMesh createContinuousLakaturaTerrainMesh() {
-        int grid = 52;
+        int grid = 40;
         float span = 385f;
         MeshDataBuilder b = new MeshDataBuilder(true);
         for (int gz = 0; gz < grid; gz++) {
@@ -625,13 +719,17 @@ public final class SicsMeshFactory {
             for (int gx = 0; gx < grid; gx++) {
                 float tx = (float) gx / (grid - 1);
                 float x = -span + tx * 2f * span;
-                double ell = Math.hypot(x / 96.0, z / 104.0);
+                double ell = Math.hypot(x / 118.0, z / 124.0);
+                boolean gradedZone = ell <= 1.05
+                        || (x >= -170 && x <= 115 && z >= 100 && z <= 245) // SW Ground-2 & Parking graded flat
+                        || (x >= -55 && x <= 55 && z <= -100)              // North Main Gate Approach
+                        || (x >= 100 && z >= -110 && z <= 125);            // East Plaza, Lake & Airport Road
                 double y = -0.15;
-                if (ell > 1.03) {
-                    double blend = smoothstep(1.03, 1.50, ell);
-                    double hill = 7.0 * Math.sin(x * 0.020) * Math.cos(z * 0.019)
+                if (!gradedZone) {
+                    double blend = smoothstep(1.05, 1.38, ell);
+                    double hill = 7.5 * Math.sin(x * 0.020) * Math.cos(z * 0.019)
                             + 6.2 * Math.cos((x - z) * 0.016) + 3.5;
-                    double westBias = x < -65 ? Math.min(15.0, (-x - 65) * 0.16) : 0.0;
+                    double westBias = x < -65 ? Math.min(16.0, (-x - 65) * 0.16) : 0.0;
                     double edgeFade = smoothstep(span * 0.92, span * 0.56, Math.hypot(x, z));
                     y = -0.15 + blend * Math.max(0.0, hill + westBias) * edgeFade;
                 }
@@ -645,6 +743,57 @@ public final class SicsMeshFactory {
             }
         }
         return b.buildSmooth();
+    }
+
+    /** Compact low-poly 3D exterior landmarks from Bashat Architects master plan (Gate-01 arch, SW Indoor Practice Pavilion). */
+    private static Group buildExteriorMasterPlanStructures() {
+        Group g = new Group();
+        PhongMaterial steelMat = new PhongMaterial(Color.rgb(98, 108, 124));
+        PhongMaterial canopyMat = new PhongMaterial(ThemeTokens.TENSILE_CANOPY);
+        PhongMaterial trimMat = new PhongMaterial(ThemeTokens.ARCH_TRIM);
+
+        // Main Gate-01 Ceremonial Arch Canopy (North Arrival Plaza)
+        for (double gx : new double[]{-9.0, 9.0}) {
+            Cylinder col = new Cylinder(0.45, 6.2, 10);
+            col.setTranslateX(gx);
+            col.setTranslateY(3.1);
+            col.setTranslateZ(-120.0);
+            col.setMaterial(steelMat);
+            g.getChildren().add(col);
+        }
+        MeshView gateCanopy = new MeshView(createEllipticalWingRoofMesh(13.5, 4.5, 5.8, 7.6));
+        gateCanopy.setTranslateZ(-120.0);
+        gateCanopy.setMaterial(canopyMat);
+        gateCanopy.setCullFace(CullFace.NONE);
+        g.getChildren().add(gateCanopy);
+
+        // SW Indoor Practice Pavilion beside Outer Practice Ground (Ground 2)
+        MeshView practiceRoof = new MeshView(createEllipticalWingRoofMesh(16.0, 7.5, 4.8, 7.2));
+        practiceRoof.setTranslateX(-146.0);
+        practiceRoof.setTranslateZ(134.0);
+        practiceRoof.setRotationAxis(Rotate.Y_AXIS);
+        practiceRoof.setRotate(32.0);
+        practiceRoof.setMaterial(canopyMat);
+        practiceRoof.setCullFace(CullFace.NONE);
+
+        MeshView practiceBody = new MeshView(createRoundedStadiumLoopMesh(14.5, 5.8, 0.0, 4.8, 20));
+        practiceBody.setTranslateX(-146.0);
+        practiceBody.setTranslateZ(134.0);
+        practiceBody.setRotationAxis(Rotate.Y_AXIS);
+        practiceBody.setRotate(32.0);
+        practiceBody.setMaterial(trimMat);
+        practiceBody.setCullFace(CullFace.NONE);
+
+        // Eastern Turnstile Entrance Canopy
+        MeshView eastGate = new MeshView(createConicalTensileBayMesh(5.5, 5.5, 2.8));
+        eastGate.setTranslateX(104.0);
+        eastGate.setTranslateY(4.8);
+        eastGate.setTranslateZ(-6.0);
+        eastGate.setMaterial(canopyMat);
+        eastGate.setCullFace(CullFace.NONE);
+
+        g.getChildren().addAll(practiceRoof, practiceBody, eastGate);
+        return g;
     }
 
     private static Group buildOuterStadiumConcourseShell() {
@@ -688,6 +837,7 @@ public final class SicsMeshFactory {
 
         for (StandGeometrySpec spec : SylhetStadiumBlueprint.getStandSpecs()) {
             MeshView view = new MeshView(createSteppedRiserMesh(spec));
+            view.setUserData("STAND_SURFACE");
             view.setCullFace(CullFace.NONE);
             if (spec.getCategory() == StandCategory.GREEN_GALLERY) {
                 view.setMaterial(grassStepMat);

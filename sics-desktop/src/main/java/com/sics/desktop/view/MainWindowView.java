@@ -43,18 +43,26 @@ public final class MainWindowView extends StackPane {
         }));
 
         this.frameTimer = new AnimationTimer() {
+            private double ledAccum;
+
             @Override
             public void handle(long now) {
                 if (lastNanos == 0L) {
                     lastNanos = now;
                     return;
                 }
-                double dt = (now - lastNanos) / 1_000_000_000.0;
+                double dt = Math.min(0.1, (now - lastNanos) / 1_000_000_000.0);
                 lastNanos = now;
-                stadium3DView.stepLedScroll(dt);
                 if (controller.getCameraRig().step(dt)) {
                     stadium3DView.syncCamera();
                     hudOverlayView.refreshSelection();
+                } else if (!stadium3DView.isUserDragging()) {
+                    // Throttle LED UV scroll to ~8Hz when idle to avoid 60Hz mesh buffer uploads
+                    ledAccum += dt;
+                    if (ledAccum >= 0.125) {
+                        stadium3DView.stepLedScroll(ledAccum);
+                        ledAccum = 0.0;
+                    }
                 }
             }
         };
