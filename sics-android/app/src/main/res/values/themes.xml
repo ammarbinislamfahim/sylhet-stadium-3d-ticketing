@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SicsTicketing" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/sics_green</item>
+        <item name="colorPrimaryVariant">@color/sics_green_dark</item>
+        <item name="colorSecondary">@color/sics_amber</item>
+        <item name="android:statusBarColor">@color/sics_surface</item>
+        <item name="android:windowBackground">@color/sics_surface</item>
+    </style>
+</resources>
