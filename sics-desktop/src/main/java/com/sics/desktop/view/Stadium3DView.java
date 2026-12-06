@@ -8,6 +8,7 @@ import com.sics.core.stadium.CameraPose;
 import com.sics.core.stadium.SylhetStadiumBlueprint;
 import com.sics.desktop.controller.MainController;
 import com.sics.desktop.model.LightingMode;
+import javafx.collections.ObservableFloatArray;
 import javafx.scene.AmbientLight;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -15,19 +16,24 @@ import javafx.scene.PerspectiveCamera;
 import javafx.scene.PointLight;
 import javafx.scene.SceneAntialiasing;
 import javafx.scene.SubScene;
+import javafx.scene.image.Image;
 import javafx.scene.input.PickResult;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
-import javafx.scene.shape.Box;
+import javafx.scene.shape.CullFace;
+import javafx.scene.shape.MeshView;
+import javafx.scene.shape.TriangleMesh;
 import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Translate;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Interactive JavaFX 3D viewport rendering Sylhet International Cricket Stadium and clickable seats.
+ * Interactive JavaFX 3D viewport rendering SICS with sculpted stadium chairs,
+ * exact stepped risers, scrolling LED fascia ribbons, and twilight floodlight cones.
  */
 public final class Stadium3DView {
 
@@ -38,15 +44,20 @@ public final class Stadium3DView {
     private final Group seatsGroup;
     private final AmbientLight ambientLight;
     private final Group floodlightBeamsGroup;
-    private final Map<Long, Box> seatNodes = new HashMap<>();
+    private final List<MeshView> scrollingLedRibbons = new ArrayList<>();
+    private final Map<Long, MeshView> seatNodes = new HashMap<>();
 
-    private final PhongMaterial greenSeatMat = new PhongMaterial(Color.rgb(34, 138, 66));
-    private final PhongMaterial redSeatMat = new PhongMaterial(Color.rgb(184, 44, 42));
-    private final PhongMaterial creamSeatMat = new PhongMaterial(Color.rgb(220, 224, 206));
-    private final PhongMaterial grassSpotMat = new PhongMaterial(Color.rgb(92, 178, 72));
-    private final PhongMaterial bookedMat = new PhongMaterial(Color.rgb(90, 94, 98));
-    private final PhongMaterial rowHighlightMat = new PhongMaterial(Color.rgb(245, 174, 40));
-    private final PhongMaterial selectedMat = new PhongMaterial(Color.rgb(255, 212, 54));
+    private final TriangleMesh sculptedSeatMesh = SicsMeshFactory.createSculptedSeatMesh();
+    private final TriangleMesh greenMatMesh = SicsMeshFactory.createGreenGalleryMatMesh();
+
+    private final PhongMaterial tanSeatMat = new PhongMaterial(Color.rgb(122, 88, 64));
+    private final PhongMaterial greenSeatMat = new PhongMaterial(Color.rgb(34, 128, 62));
+    private final PhongMaterial redSeatMat = new PhongMaterial(Color.rgb(168, 42, 40));
+    private final PhongMaterial creamSeatMat = new PhongMaterial(Color.rgb(198, 200, 184));
+    private final PhongMaterial grassSpotMat = new PhongMaterial(Color.rgb(86, 168, 68));
+    private final PhongMaterial bookedMat = new PhongMaterial(Color.rgb(68, 72, 78));
+    private final PhongMaterial rowHighlightMat;
+    private final PhongMaterial selectedMat;
 
     private double lastMouseX;
     private double lastMouseY;
@@ -55,15 +66,22 @@ public final class Stadium3DView {
     public Stadium3DView(MainController controller) {
         this.controller = controller;
 
+        Image amberGlow = SicsMeshFactory.createLedBannerTexture(64, 64, " ");
+        // Self-illuminated warm amber/gold materials matching glowing seats in the reference video
+        this.rowHighlightMat = new PhongMaterial(Color.rgb(245, 174, 48));
+        this.rowHighlightMat.setSpecularColor(Color.rgb(255, 224, 130));
+        this.selectedMat = new PhongMaterial(Color.rgb(255, 208, 68));
+        this.selectedMat.setSpecularColor(Color.WHITE);
+        this.selectedMat.setSelfIlluminationMap(amberGlow);
+
         this.worldGroup = new Group();
-        // Map world (x, y_up, z) cleanly into JavaFX Y-down space while keeping right-handed winding
         this.worldGroup.getTransforms().add(new Rotate(180.0, Rotate.X_AXIS));
 
         this.seatsGroup = new Group();
-        this.ambientLight = new AmbientLight(Color.rgb(205, 210, 205));
+        this.ambientLight = new AmbientLight(Color.rgb(112, 118, 128));
         this.floodlightBeamsGroup = new Group();
 
-        PointLight sunLight = new PointLight(Color.rgb(255, 248, 232));
+        PointLight sunLight = new PointLight(Color.rgb(255, 242, 220));
         sunLight.setTranslateX(-95);
         sunLight.setTranslateY(165);
         sunLight.setTranslateZ(-65);
@@ -72,19 +90,19 @@ public final class Stadium3DView {
                 ambientLight,
                 sunLight,
                 floodlightBeamsGroup,
-                SicsMeshFactory.buildStaticArchitectureGroup(),
+                SicsMeshFactory.buildStaticArchitectureGroup(scrollingLedRibbons),
                 SicsMeshFactory.buildFloodlightTowers(),
                 seatsGroup
         );
 
         this.camera = new PerspectiveCamera(true);
         this.camera.setFieldOfView(46.0);
-        this.camera.setNearClip(0.5);
-        this.camera.setFarClip(800.0);
+        this.camera.setNearClip(0.4);
+        this.camera.setFarClip(850.0);
 
         this.subScene = new SubScene(worldGroup, 1280, 760, true, SceneAntialiasing.BALANCED);
         this.subScene.setCamera(camera);
-        applyLightingMode(LightingMode.DAYLIGHT);
+        applyLightingMode(controller.getModel().getLightingMode());
         installMouseInteractions();
         syncCamera();
     }
@@ -98,7 +116,9 @@ public final class Stadium3DView {
         seatNodes.clear();
 
         for (Seat s : seats) {
-            Box seatMesh = new Box(0.95, 0.72, 0.95);
+            boolean isGreen = StandCategory.GREEN_GALLERY.name().equals(s.getStandCode());
+            MeshView seatMesh = new MeshView(isGreen ? greenMatMesh : sculptedSeatMesh);
+            seatMesh.setCullFace(CullFace.NONE);
             seatMesh.setTranslateX(s.getPosX());
             seatMesh.setTranslateY(s.getPosY());
             seatMesh.setTranslateZ(s.getPosZ());
@@ -117,39 +137,47 @@ public final class Stadium3DView {
         String standFilter = controller.getModel().getActiveStandFilter();
 
         for (Seat s : controller.getModel().getSeats()) {
-            Box node = seatNodes.get(s.getId());
+            MeshView node = seatNodes.get(s.getId());
             if (node == null) continue;
             node.setUserData(s);
 
             if (selected != null && s.getId() == selected.getId()) {
                 node.setMaterial(selectedMat);
-                node.setScaleX(1.38);
-                node.setScaleY(1.45);
-                node.setScaleZ(1.38);
+                node.setScaleX(1.22);
+                node.setScaleY(1.25);
+                node.setScaleZ(1.22);
             } else if (hovered != null && s.getId() == hovered.getId()) {
                 node.setMaterial(selectedMat);
-                node.setScaleX(1.25);
-                node.setScaleY(1.30);
-                node.setScaleZ(1.25);
+                node.setScaleX(1.16);
+                node.setScaleY(1.18);
+                node.setScaleZ(1.16);
             } else if (selected != null
                     && s.getStandCode().equals(selected.getStandCode())
                     && s.getBlockLabel().equals(selected.getBlockLabel())
                     && s.getRowLabel().equals(selected.getRowLabel())
                     && s.getStatus() == SeatStatus.AVAILABLE) {
                 node.setMaterial(rowHighlightMat);
-                node.setScaleX(1.12);
-                node.setScaleY(1.12);
-                node.setScaleZ(1.12);
+                node.setScaleX(1.08);
+                node.setScaleY(1.10);
+                node.setScaleZ(1.08);
+            } else if (hovered != null
+                    && s.getStandCode().equals(hovered.getStandCode())
+                    && s.getBlockLabel().equals(hovered.getBlockLabel())
+                    && s.getStatus() == SeatStatus.AVAILABLE) {
+                node.setMaterial(rowHighlightMat);
+                node.setScaleX(1.04);
+                node.setScaleY(1.04);
+                node.setScaleZ(1.04);
             } else if (s.getStatus() == SeatStatus.BOOKED) {
                 node.setMaterial(bookedMat);
-                node.setScaleX(0.92);
-                node.setScaleY(0.85);
-                node.setScaleZ(0.92);
+                node.setScaleX(0.95);
+                node.setScaleY(0.92);
+                node.setScaleZ(0.95);
             } else if (standFilter != null && s.getStandCode().equals(standFilter)) {
                 node.setMaterial(rowHighlightMat);
-                node.setScaleX(1.08);
-                node.setScaleY(1.08);
-                node.setScaleZ(1.08);
+                node.setScaleX(1.05);
+                node.setScaleY(1.05);
+                node.setScaleZ(1.05);
             } else {
                 node.setMaterial(baseMaterialForSeat(s));
                 node.setScaleX(1.0);
@@ -159,20 +187,35 @@ public final class Stadium3DView {
         }
     }
 
+    public void stepLedScroll(double dtSeconds) {
+        float shift = (float) (dtSeconds * 0.085);
+        for (MeshView ribbon : scrollingLedRibbons) {
+            if (ribbon.getMesh() instanceof TriangleMesh tm) {
+                ObservableFloatArray tex = tm.getTexCoords();
+                for (int i = 0; i < tex.size(); i += 2) {
+                    float u = tex.get(i) + shift;
+                    if (u > 10.0f) u -= 10.0f;
+                    tex.set(i, u);
+                }
+            }
+        }
+    }
+
     public void applyLightingMode(LightingMode mode) {
         floodlightBeamsGroup.getChildren().clear();
         if (mode == LightingMode.FLOODLIT_NIGHT) {
-            subScene.setFill(Color.rgb(11, 16, 26));
-            ambientLight.setColor(Color.rgb(88, 96, 114));
+            subScene.setFill(Color.rgb(12, 14, 22));
+            ambientLight.setColor(Color.rgb(98, 104, 118));
             for (double[] tower : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
-                PointLight pl = new PointLight(Color.rgb(255, 248, 224));
+                PointLight pl = new PointLight(Color.rgb(255, 246, 222));
                 pl.setTranslateX(tower[0]);
                 pl.setTranslateY(tower[1] + tower[3] + 1.0);
                 pl.setTranslateZ(tower[2]);
                 floodlightBeamsGroup.getChildren().add(pl);
             }
+            floodlightBeamsGroup.getChildren().add(SicsMeshFactory.buildVolumetricLightCones());
         } else {
-            subScene.setFill(Color.rgb(166, 206, 232));
+            subScene.setFill(Color.rgb(162, 202, 232));
             ambientLight.setColor(Color.rgb(205, 210, 205));
         }
     }
@@ -190,11 +233,12 @@ public final class Stadium3DView {
         if (StandCategory.GREEN_GALLERY.name().equals(s.getStandCode())) {
             return grassSpotMat;
         }
-        if (StandCategory.CLUB_HOUSE_UPPER.name().equals(s.getStandCode())
-                || s.getStandCode().startsWith("GRAND_STAND_UPPER")) {
+        if (s.getStandCode().startsWith("GRAND_STAND")) {
+            return tanSeatMat;
+        }
+        if (StandCategory.CLUB_HOUSE_UPPER.name().equals(s.getStandCode())) {
             return creamSeatMat;
         }
-        // Bangladesh flag red-and-green stadium seating motif
         return (s.getSeatNumber() % 7 == 0 || s.getSeatNumber() % 7 == 1) ? redSeatMat : greenSeatMat;
     }
 

@@ -17,8 +17,29 @@ public final class SplineCameraMath {
         return new CameraPose(camX, camY, camZ, yawDeg, pitchDeg);
     }
 
+    public static CameraPose rowPreviewPose(double seatX, double seatY, double seatZ) {
+        double dist = Math.max(1.0, Math.hypot(seatX, seatZ));
+        double nx = -seatX / dist; // unit vector pointing inward toward pitch center
+        double nz = -seatZ / dist;
+        double camX = seatX + nx * 3.8;
+        double camY = seatY + 1.65;
+        double camZ = seatZ + nz * 3.8;
+        return lookAt(camX, camY, camZ, seatX, seatY + 0.55, seatZ);
+    }
+
     public static CameraPose seatFirstPersonPose(double seatX, double seatY, double seatZ) {
         return lookAt(seatX, seatY + SylhetStadiumBlueprint.EYE_HEIGHT_OFFSET, seatZ, 0.0, 0.9, 0.0);
+    }
+
+    public static CameraPose interpolateLinear(CameraPose from, CameraPose to, double rawT) {
+        double t = easeInOutCubic(clamp(rawT, 0.0, 1.0));
+        return new CameraPose(
+                lerp(from.getX(), to.getX(), t),
+                lerp(from.getY(), to.getY(), t),
+                lerp(from.getZ(), to.getZ(), t),
+                lerpAngleDeg(from.getYawDeg(), to.getYawDeg(), t),
+                lerp(from.getPitchDeg(), to.getPitchDeg(), t)
+        );
     }
 
     /**

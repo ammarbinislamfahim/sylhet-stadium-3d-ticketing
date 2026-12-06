@@ -50,6 +50,7 @@ public final class MainWindowView extends StackPane {
                 }
                 double dt = (now - lastNanos) / 1_000_000_000.0;
                 lastNanos = now;
+                stadium3DView.stepLedScroll(dt);
                 if (controller.getCameraRig().step(dt)) {
                     stadium3DView.syncCamera();
                     hudOverlayView.refreshSelection();

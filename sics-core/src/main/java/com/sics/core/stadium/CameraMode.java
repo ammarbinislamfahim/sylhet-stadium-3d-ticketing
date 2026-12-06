@@ -4,6 +4,7 @@ package com.sics.core.stadium;
 public enum CameraMode {
     OVERVIEW,
     FLY_TO_ROW,
+    TURN_TO_PITCH,
     SEAT_FIRST_PERSON,
     FLY_TO_OVERVIEW
 }

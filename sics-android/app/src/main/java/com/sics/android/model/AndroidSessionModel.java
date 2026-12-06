@@ -21,7 +21,7 @@ public final class AndroidSessionModel {
     private String serverUrl = "http://10.0.2.2:8080";
     private String statusText = "Offline Demo Mode";
     private boolean online = false;
-    private boolean nightFloodlights = false;
+    private boolean nightFloodlights = true;
 
     private TicketingRepository repository = InMemoryTicketingRepository.createDefault();
     private List<MatchEvent> matches = Collections.emptyList();

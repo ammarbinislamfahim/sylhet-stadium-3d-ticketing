@@ -24,7 +24,7 @@ public final class DesktopSessionModel {
     private TicketingRepository repository;
     private DataSourceMode activeMode = DataSourceMode.OFFLINE_DEMO;
     private String connectionStatusText = "Offline Demo Mode";
-    private LightingMode lightingMode = LightingMode.DAYLIGHT;
+    private LightingMode lightingMode = LightingMode.FLOODLIT_NIGHT;
 
     private List<MatchEvent> matches = Collections.emptyList();
     private MatchEvent activeMatch;

@@ -10,6 +10,7 @@ import com.sics.core.model.StandCategory;
 import com.sics.core.stadium.CameraMode;
 import com.sics.core.stadium.CameraPose;
 import com.sics.core.stadium.SplineCameraMath;
+import com.sics.core.stadium.StandGeometrySpec;
 import com.sics.core.stadium.SylhetStadiumBlueprint;
 
 import java.nio.ByteBuffer;
@@ -22,7 +23,9 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 /**
- * OpenGL ES 2.0 3D renderer for Sylhet International Cricket Stadium (SICS) on Android.
+ * OpenGL ES 2.0 3D renderer for Sylhet International Cricket Stadium (SICS) on Android
+ * featuring exact stepped concrete/grass risers, sculpted seats, LED fascia strips,
+ * and 2-stage video fly-through camera choreography.
  */
 public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
@@ -45,7 +48,10 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
     private static final int FLOATS_PER_VERTEX = 6;
     private static final int STRIDE_BYTES = FLOATS_PER_VERTEX * 4;
-    private static final double FLY_DURATION = 1.5;
+    private static final double FLY_ROW_DURATION = 1.25;
+    private static final double ROW_HOLD_DURATION = 0.45;
+    private static final double TURN_PITCH_DURATION = 0.95;
+    private static final double FLY_OVERVIEW_DURATION = 1.45;
 
     public interface CameraStateListener {
         void onCameraModeChanged(CameraMode mode);
@@ -67,19 +73,21 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
     private List<Seat> seats = new ArrayList<>();
     private Seat selectedSeat;
-    private boolean nightMode = false;
+    private boolean nightMode = true;
     private int viewportWidth = 1;
     private int viewportHeight = 1;
 
     private CameraMode cameraMode = CameraMode.OVERVIEW;
     private CameraPose startPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
+    private CameraPose rowPreviewPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
+    private CameraPose seatedPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
     private CameraPose targetPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
     private CameraPose currentPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
     private double flyElapsed = 0.0;
     private long lastTimeNs = 0L;
     private double overviewYawDeg = 0.0;
     private double overviewPitchDeg = -51.5;
-    private double overviewDist = 185.0;
+    private double overviewDist = 188.0;
 
     private CameraStateListener cameraListener;
 
@@ -102,7 +110,9 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         rebuildSeatMesh();
         if (seat != null) {
             this.startPose = currentPose;
-            this.targetPose = SplineCameraMath.seatFirstPersonPose(seat.getPosX(), seat.getPosY(), seat.getPosZ());
+            this.rowPreviewPose = SplineCameraMath.rowPreviewPose(seat.getPosX(), seat.getPosY(), seat.getPosZ());
+            this.seatedPose = SplineCameraMath.seatFirstPersonPose(seat.getPosX(), seat.getPosY(), seat.getPosZ());
+            this.targetPose = this.rowPreviewPose;
             this.flyElapsed = 0.0;
             this.cameraMode = CameraMode.FLY_TO_ROW;
             notifyMode();
@@ -131,7 +141,7 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
     public synchronized void onZoom(float scaleFactor) {
         if (cameraMode == CameraMode.OVERVIEW) {
-            overviewDist = SplineCameraMath.clamp(overviewDist / scaleFactor, 95.0, 260.0);
+            overviewDist = SplineCameraMath.clamp(overviewDist / scaleFactor, 85.0, 265.0);
             currentPose = computeOverviewPose();
         }
     }
@@ -188,7 +198,7 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         viewportHeight = Math.max(1, height);
         GLES20.glViewport(0, 0, viewportWidth, viewportHeight);
         float aspect = (float) viewportWidth / (float) viewportHeight;
-        Matrix.perspectiveM(projMatrix, 0, 48f, aspect, 0.5f, 600f);
+        Matrix.perspectiveM(projMatrix, 0, 48f, aspect, 0.4f, 650f);
     }
 
     @Override
@@ -200,12 +210,33 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         CameraPose poseSnapshot;
         boolean nightSnapshot;
         synchronized (this) {
-            if (cameraMode == CameraMode.FLY_TO_ROW || cameraMode == CameraMode.FLY_TO_OVERVIEW) {
+            if (cameraMode == CameraMode.FLY_TO_ROW) {
                 flyElapsed += dt;
-                double t = Math.min(1.0, flyElapsed / FLY_DURATION);
+                if (flyElapsed < FLY_ROW_DURATION) {
+                    currentPose = SplineCameraMath.interpolateFlyThrough(startPose, rowPreviewPose, flyElapsed / FLY_ROW_DURATION);
+                } else if (flyElapsed < FLY_ROW_DURATION + ROW_HOLD_DURATION) {
+                    currentPose = rowPreviewPose;
+                } else {
+                    startPose = rowPreviewPose;
+                    targetPose = seatedPose;
+                    flyElapsed = 0.0;
+                    cameraMode = CameraMode.TURN_TO_PITCH;
+                    notifyMode();
+                }
+            } else if (cameraMode == CameraMode.TURN_TO_PITCH) {
+                flyElapsed += dt;
+                double t = Math.min(1.0, flyElapsed / TURN_PITCH_DURATION);
+                currentPose = SplineCameraMath.interpolateLinear(startPose, seatedPose, t);
+                if (t >= 1.0) {
+                    cameraMode = CameraMode.SEAT_FIRST_PERSON;
+                    notifyMode();
+                }
+            } else if (cameraMode == CameraMode.FLY_TO_OVERVIEW) {
+                flyElapsed += dt;
+                double t = Math.min(1.0, flyElapsed / FLY_OVERVIEW_DURATION);
                 currentPose = SplineCameraMath.interpolateFlyThrough(startPose, targetPose, t);
                 if (t >= 1.0) {
-                    cameraMode = cameraMode == CameraMode.FLY_TO_ROW ? CameraMode.SEAT_FIRST_PERSON : CameraMode.OVERVIEW;
+                    cameraMode = CameraMode.OVERVIEW;
                     notifyMode();
                 }
             }
@@ -214,7 +245,7 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         }
 
         if (nightSnapshot) {
-            GLES20.glClearColor(0.04f, 0.06f, 0.11f, 1.0f);
+            GLES20.glClearColor(0.05f, 0.06f, 0.09f, 1.0f);
         } else {
             GLES20.glClearColor(0.62f, 0.79f, 0.91f, 1.0f);
         }
@@ -265,74 +296,103 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
     }
 
     private void buildStaticSicsMesh() {
-        List<Float> v = new ArrayList<>(40_000);
-        // Outer Lakatura terrain
-        addBox(v, 0, -0.3f, 0, 320, 0.3f, 320, 0.16f, 0.35f, 0.14f);
-        // Oval mowed outfield segments
+        List<Float> v = new ArrayList<>(60_000);
+        addBox(v, 0, -0.3f, 0, 340, 0.3f, 340, 0.10f, 0.17f, 0.11f);
+
         int segs = 48;
         for (int i = 0; i < segs; i++) {
             double a0 = 2.0 * Math.PI * i / segs;
             double a1 = 2.0 * Math.PI * (i + 1) / segs;
-            float stripe = (i % 2 == 0) ? 0.30f : 0.35f;
+            float stripe = (i % 2 == 0) ? 0.22f : 0.27f;
             addTri(v, 0, 0.02f, 0,
                     (float) (64 * Math.cos(a0)), 0.02f, (float) (72 * Math.sin(a0)),
                     (float) (64 * Math.cos(a1)), 0.02f, (float) (72 * Math.sin(a1)),
-                    stripe, 0.62f, 0.22f);
+                    stripe, 0.54f, 0.20f);
         }
+
         // Center pitch square (5 pitches)
-        addBox(v, 0, 0.08f, 0, 16, 0.04f, 22, 0.48f, 0.67f, 0.29f);
+        addBox(v, 0, 0.08f, 0, 16.5f, 0.04f, 22.8f, 0.38f, 0.56f, 0.24f);
         for (int i = -2; i <= 2; i++) {
-            addBox(v, i * 3.1f, 0.12f, 0, 2.5f, 0.04f, 20.1f, 0.80f, 0.72f, 0.52f);
+            addBox(v, i * 3.15f, 0.12f, 0, 2.5f, 0.04f, 20.1f, 0.78f, 0.69f, 0.50f);
         }
 
-        // North Grand Stand + 11 red gables
-        addBox(v, 0, 7f, -93.5f, 96, 14, 12, 0.88f, 0.88f, 0.86f);
-        addBox(v, 0, 3.2f, -75.5f, 22, 6.2f, 1, 0.12f, 0.14f, 0.16f);
-        for (int i = -5; i <= 5; i++) {
-            float h = (i == 0) ? 4.8f : 3.4f;
-            addBox(v, i * 8.6f, 14f + h * 0.5f, -91.5f, 8.0f, h, 14f, 0.66f, 0.17f, 0.15f);
-        }
+        // True stepped concrete/grass risers directly from StandGeometrySpec
+        for (StandGeometrySpec spec : SylhetStadiumBlueprint.getStandSpecs()) {
+            boolean isGreen = spec.getCategory() == StandCategory.GREEN_GALLERY;
+            float cr = isGreen ? 0.24f : 0.27f;
+            float cg = isGreen ? 0.54f : 0.29f;
+            float cb = isGreen ? 0.20f : 0.33f;
 
-        // South Media Center trapezoidal portal
-        addBox(v, -22.5f, 8.2f, 82.5f, 2.4f, 16.5f, 15, 0.92f, 0.93f, 0.91f);
-        addBox(v, 22.5f, 8.2f, 82.5f, 2.4f, 16.5f, 15, 0.92f, 0.93f, 0.91f);
-        addBox(v, 0, 16.4f, 82f, 47.4f, 1.8f, 16.5f, 0.92f, 0.93f, 0.91f);
-        addBox(v, 0, 2.6f, 76f, 20f, 5f, 1.2f, 0.11f, 0.12f, 0.13f);
-        addBox(v, 0, 9.3f, 83f, 42f, 6.2f, 11f, 0.22f, 0.36f, 0.42f);
+            double depthStep = spec.isLinearNorthWing()
+                    ? Math.abs(spec.getROuterZ() - spec.getRInnerZ()) / Math.max(1, spec.getRows() - 1)
+                    : Math.abs(spec.getROuterX() - spec.getRInnerX()) / Math.max(1, spec.getRows() - 1);
+            double halfTread = Math.max(0.65, depthStep * 0.56);
+            int arcSegs = spec.isLinearNorthWing() ? 8 : 20;
 
-        // Eastern 2-tier RCC Gallery + white tensile canopy bays
-        for (int i = 0; i < 16; i++) {
-            double deg = -56.0 + (114.0) * ((i + 0.5) / 16.0);
-            double rad = Math.toRadians(deg);
-            addBox(v, (float) (72.5 * Math.cos(rad)), 2.1f, (float) (80.5 * Math.sin(rad)), 8.5f, 4.2f, 8.5f, 0.82f, 0.83f, 0.81f);
-            addBox(v, (float) (81.5 * Math.cos(rad)), 9.8f, (float) (89.5 * Math.sin(rad)), 8.5f, 2.2f, 8.5f, 0.93f, 0.94f, 0.92f);
-            addBox(v, (float) (81.0 * Math.cos(rad)), 15.8f, (float) (89.0 * Math.sin(rad)), 9.5f, 1.2f, 9.5f, 0.96f, 0.96f, 0.95f);
-        }
-
-        // NW Green Gallery hillock steps
-        for (int r = 0; r < 7; r++) {
-            double rt = r / 6.0;
-            float rx = (float) (69.0 + rt * 22.0);
-            float rz = (float) (76.0 + rt * 22.0);
-            float y = (float) (1.2 + rt * 12.2);
-            for (int c = 0; c < 8; c++) {
-                double rad = Math.toRadians(-166.0 + c * 5.8);
-                addBox(v, (float) (rx * Math.cos(rad)), y, (float) (rz * Math.sin(rad)), 8f, 1.8f, 8f, 0.28f, 0.58f, 0.23f);
+            for (int r = 0; r < spec.getRows(); r++) {
+                float yTop = (float) spec.treadY(r);
+                float yBot = (float) Math.max(0.0, yTop - Math.max(0.95, spec.getStepRise() * 1.15));
+                for (int s = 0; s < arcSegs; s++) {
+                    double t0 = (double) s / arcSegs;
+                    double t1 = (double) (s + 1) / arcSegs;
+                    float x0f, z0f, x1f, z1f, x0b, z0b, x1b, z1b;
+                    if (spec.isLinearNorthWing()) {
+                        double xA = spec.getXStart() - 1.0 + (spec.getXEnd() - spec.getXStart() + 2.0) * t0;
+                        double xB = spec.getXStart() - 1.0 + (spec.getXEnd() - spec.getXStart() + 2.0) * t1;
+                        double zC = spec.radialZ(r);
+                        x0f = (float) xA; z0f = (float) (zC + halfTread);
+                        x1f = (float) xB; z1f = (float) (zC + halfTread);
+                        x0b = (float) xA; z0b = (float) (zC - halfTread);
+                        x1b = (float) xB; z1b = (float) (zC - halfTread);
+                    } else {
+                        double rad0 = Math.toRadians(spec.getDegStart() + (spec.getDegEnd() - spec.getDegStart()) * t0);
+                        double rad1 = Math.toRadians(spec.getDegStart() + (spec.getDegEnd() - spec.getDegStart()) * t1);
+                        double rxF = spec.radialX(r) - halfTread;
+                        double rzF = spec.radialZ(r) - halfTread;
+                        double rxB = spec.radialX(r) + halfTread;
+                        double rzB = spec.radialZ(r) + halfTread;
+                        x0f = (float) (rxF * Math.cos(rad0)); z0f = (float) (rzF * Math.sin(rad0));
+                        x1f = (float) (rxF * Math.cos(rad1)); z1f = (float) (rzF * Math.sin(rad1));
+                        x0b = (float) (rxB * Math.cos(rad0)); z0b = (float) (rzB * Math.sin(rad0));
+                        x1b = (float) (rxB * Math.cos(rad1)); z1b = (float) (rzB * Math.sin(rad1));
+                    }
+                    addQuad(v, x0f, yTop, z0f, x1f, yTop, z1f, x1b, yTop, z1b, x0b, yTop, z0b, cr, cg, cb);
+                    addQuad(v, x0f, yBot, z0f, x1f, yBot, z1f, x1f, yTop, z1f, x0f, yTop, z0f, cr * 0.78f, cg * 0.78f, cb * 0.78f);
+                }
             }
         }
 
-        // SW Western Gallery + Giant LED Screen
-        for (int i = 0; i < 8; i++) {
-            double rad = Math.toRadians(120.0 + i * 7.0);
-            addBox(v, (float) (72.5 * Math.cos(rad)), 2.3f, (float) (80.5 * Math.sin(rad)), 8.8f, 4.6f, 8.8f, 0.80f, 0.82f, 0.79f);
+        // North Grand Stand rear spine + sightscreen + 11 red gables
+        addBox(v, 0, 7.1f, -96.5f, 98, 14.2f, 8, 0.82f, 0.84f, 0.86f);
+        addBox(v, 0, 3.2f, -75.2f, 22, 6.4f, 1.2f, 0.10f, 0.12f, 0.14f);
+        for (int i = -5; i <= 5; i++) {
+            float h = (i == 0) ? 4.8f : 3.4f;
+            addBox(v, i * 8.6f, 14.6f + h * 0.5f, -93.2f, 8.0f, h, 14f, 0.64f, 0.17f, 0.15f);
         }
-        addBox(v, -77f, 11.6f, 13.5f, 1.2f, 7.2f, 18.0f, 0.14f, 0.16f, 0.19f);
+
+        // South Media Center portal
+        addBox(v, -23.0f, 8.5f, 82.5f, 2.4f, 17.0f, 15, 0.88f, 0.90f, 0.92f);
+        addBox(v, 23.0f, 8.5f, 82.5f, 2.4f, 17.0f, 15, 0.88f, 0.90f, 0.92f);
+        addBox(v, 0, 16.9f, 82f, 48.4f, 1.8f, 16.5f, 0.88f, 0.90f, 0.92f);
+        addBox(v, 0, 2.6f, 76f, 20f, 5.2f, 1.2f, 0.09f, 0.10f, 0.12f);
+        addBox(v, 0, 9.6f, 83f, 43f, 6.2f, 11f, 0.24f, 0.50f, 0.62f);
+
+        // Eastern tensile canopy bays + glowing amber LED upper fascia strip
+        for (int i = 0; i < 16; i++) {
+            double deg = -56.0 + 114.0 * ((i + 0.5) / 16.0);
+            double rad = Math.toRadians(deg);
+            addBox(v, (float) (82.5 * Math.cos(rad)), 17.8f, (float) (90.5 * Math.sin(rad)), 9.5f, 1.6f, 9.5f, 0.95f, 0.96f, 0.97f);
+            addBox(v, (float) (76.6 * Math.cos(rad)), 8.95f, (float) (84.6 * Math.sin(rad)), 8.2f, 0.95f, 0.6f, 0.96f, 0.68f, 0.16f);
+        }
+
+        // Giant LED Screen above Western Gallery
+        addBox(v, -80.5f, 12.6f, 16.5f, 1.2f, 8.0f, 20.0f, 0.12f, 0.24f, 0.34f);
 
         // 4 Floodlight Towers
         for (double[] t : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
             float x = (float) t[0], yb = (float) t[1], z = (float) t[2], h = (float) t[3];
-            addBox(v, x, yb + h * 0.5f, z, 2.0f, h, 2.0f, 0.70f, 0.72f, 0.75f);
-            addBox(v, x, yb + h + 1.8f, z, 8.5f, 5.5f, 2.5f, 0.95f, 0.96f, 0.98f);
+            addBox(v, x, yb + h * 0.5f, z, 2.2f, h, 2.2f, 0.64f, 0.68f, 0.72f);
+            addBox(v, x, yb + h + 1.6f, z, 9.6f, 6.0f, 1.8f, 0.98f, 0.96f, 0.88f);
         }
 
         staticVertexCount = v.size() / FLOATS_PER_VERTEX;
@@ -340,7 +400,7 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
     }
 
     private void rebuildSeatMesh() {
-        List<Float> v = new ArrayList<>(seats.size() * 36 * FLOATS_PER_VERTEX);
+        List<Float> v = new ArrayList<>(seats.size() * 72 * FLOATS_PER_VERTEX);
         for (Seat s : seats) {
             boolean isSel = selectedSeat != null && s.getId() == selectedSeat.getId();
             boolean isRow = selectedSeat != null
@@ -350,23 +410,38 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
                     && s.getStatus() == SeatStatus.AVAILABLE;
 
             float r, g, b;
-            float size = 0.9f;
+            float scale = 1.0f;
             if (isSel) {
-                r = 1.0f; g = 0.84f; b = 0.22f;
-                size = 1.35f;
+                r = 1.0f; g = 0.84f; b = 0.24f;
+                scale = 1.24f;
             } else if (isRow) {
-                r = 0.96f; g = 0.66f; b = 0.15f;
-                size = 1.1f;
+                r = 0.96f; g = 0.68f; b = 0.18f;
+                scale = 1.08f;
             } else if (s.getStatus() == SeatStatus.BOOKED) {
-                r = 0.36f; g = 0.38f; b = 0.40f;
+                r = 0.30f; g = 0.32f; b = 0.35f;
             } else if (StandCategory.GREEN_GALLERY.name().equals(s.getStandCode())) {
-                r = 0.36f; g = 0.72f; b = 0.28f;
+                r = 0.34f; g = 0.68f; b = 0.27f;
+            } else if (s.getStandCode().startsWith("GRAND_STAND")) {
+                r = 0.48f; g = 0.34f; b = 0.25f;
             } else if (s.getSeatNumber() % 7 <= 1) {
-                r = 0.74f; g = 0.18f; b = 0.18f;
+                r = 0.66f; g = 0.17f; b = 0.16f;
             } else {
-                r = 0.14f; g = 0.56f; b = 0.27f;
+                r = 0.13f; g = 0.50f; b = 0.24f;
             }
-            addBox(v, (float) s.getPosX(), (float) s.getPosY(), (float) s.getPosZ(), size, 0.75f, size, r, g, b);
+
+            float sx = (float) s.getPosX();
+            float sy = (float) s.getPosY();
+            float sz = (float) s.getPosZ();
+            float dist = Math.max(1f, (float) Math.hypot(sx, sz));
+            float fx = -sx / dist;
+            float fz = -sz / dist;
+
+            // Sculpted cushion + backrest behind seat facing inward
+            addBox(v, sx, sy - 0.02f, sz, 0.56f * scale, 0.14f * scale, 0.52f * scale, r, g, b);
+            if (!StandCategory.GREEN_GALLERY.name().equals(s.getStandCode())) {
+                addBox(v, sx - fx * 0.22f * scale, sy + 0.28f * scale, sz - fz * 0.22f * scale,
+                        0.50f * scale, 0.50f * scale, 0.18f * scale, r * 0.92f, g * 0.92f, b * 0.92f);
+            }
         }
         seatVertexCount = v.size() / FLOATS_PER_VERTEX;
         seatBuffer = toFloatBuffer(v);
@@ -389,12 +464,9 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         float x0 = cx - hx, x1 = cx + hx;
         float y0 = cy - hy, y1 = cy + hy;
         float z0 = cz - hz, z1 = cz + hz;
-        // Top
         addQuad(out, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, r, g, b);
-        // Front (+Z) & Back (-Z)
         addQuad(out, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, r * 0.88f, g * 0.88f, b * 0.88f);
         addQuad(out, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, r * 0.82f, g * 0.82f, b * 0.82f);
-        // Left (-X) & Right (+X)
         addQuad(out, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, r * 0.78f, g * 0.78f, b * 0.78f);
         addQuad(out, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, r * 0.92f, g * 0.92f, b * 0.92f);
     }
