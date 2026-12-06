@@ -60,6 +60,12 @@ jobs:
       - name: Package native desktop app via jpackage
         run: |
           mkdir -p dist
+          ICON_ARG=""
+          if [ "${{ matrix.platform }}" = "linux" ]; then
+            ICON_ARG="--icon sics-desktop/src/main/resources/icons/sics-icon.png"
+          elif [ "${{ matrix.platform }}" = "windows" ]; then
+            ICON_ARG="--icon sics-desktop/src/main/resources/icons/sics-icon.ico"
+          fi
           jpackage \
             --name "SICS-3D-Ticketing" \
             --app-version "1.0.0" \
@@ -67,6 +73,7 @@ jobs:
             --main-jar sics-desktop-1.0.0.jar \
             --main-class com.sics.desktop.DesktopLauncher \
             --java-options "-Dprism.forceGPU=true" \
+            $ICON_ARG \
             --type ${{ matrix.pkg_type }} \
             --dest dist
         shell: bash

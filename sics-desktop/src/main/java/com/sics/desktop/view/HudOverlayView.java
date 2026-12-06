@@ -86,7 +86,20 @@ public final class HudOverlayView extends BorderPane {
 
         HBox statusRow = new HBox(8, statusBadge, connectionButton);
         statusRow.setAlignment(Pos.CENTER_LEFT);
-        VBox leftBox = new VBox(5, venueTitle, venueSub, statusRow);
+        VBox titleVBox = new VBox(3, venueTitle, venueSub, statusRow);
+
+        HBox leftBox = new HBox(10);
+        leftBox.setAlignment(Pos.CENTER_LEFT);
+        var iconStream = HudOverlayView.class.getResourceAsStream("/icons/sics-icon.png");
+        if (iconStream != null) {
+            javafx.scene.image.ImageView logoView = new javafx.scene.image.ImageView(new javafx.scene.image.Image(iconStream));
+            logoView.setFitWidth(42);
+            logoView.setFitHeight(42);
+            logoView.setPreserveRatio(true);
+            logoView.setSmooth(true);
+            leftBox.getChildren().add(logoView);
+        }
+        leftBox.getChildren().add(titleVBox);
         leftBox.getStyleClass().add("sics-brand-pill");
 
         matchCombo.getStyleClass().add("sics-match-combo");

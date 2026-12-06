@@ -30,6 +30,10 @@ public final class DesktopApp extends Application {
         if (cssUrl != null) {
             scene.getStylesheets().add(cssUrl.toExternalForm());
         }
+        var iconStream = DesktopApp.class.getResourceAsStream("/icons/sics-icon.png");
+        if (iconStream != null) {
+            stage.getIcons().add(new javafx.scene.image.Image(iconStream));
+        }
         stage.setTitle("Sylhet International Cricket Stadium — 3D Seat Sightline & Ticketing");
         stage.setScene(scene);
         stage.show();
