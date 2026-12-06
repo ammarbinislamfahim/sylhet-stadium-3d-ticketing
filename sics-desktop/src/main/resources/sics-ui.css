@@ -1,0 +1,215 @@
+/* SICS Future-of-Ticketing Design System (Obsidian-Graphite + Architectural Gold) */
+
+.root {
+    -fx-font-family: "Inter", "SF Pro Display", "Segoe UI", "Ubuntu", sans-serif;
+    -fx-background-color: #090B0F;
+}
+
+.sics-venue-title {
+    -fx-text-fill: #F4F4F5;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.sics-venue-sub {
+    -fx-text-fill: #9CA3AF;
+    -fx-font-size: 11px;
+}
+
+.sics-status-chip {
+    -fx-background-color: rgba(14, 17, 23, 0.82);
+    -fx-text-fill: #A1A1AA;
+    -fx-border-color: rgba(255, 255, 255, 0.10);
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 4px 10px;
+    -fx-font-size: 11px;
+}
+
+.sics-status-chip-ok {
+    -fx-text-fill: #6EE7B7;
+}
+
+.sics-ghost-btn {
+    -fx-background-color: rgba(14, 17, 23, 0.78);
+    -fx-text-fill: #E4E4E7;
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 6px 12px;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+.sics-ghost-btn:hover {
+    -fx-background-color: rgba(30, 36, 48, 0.92);
+    -fx-border-color: rgba(255, 255, 255, 0.24);
+}
+
+.sics-accent-ghost-btn {
+    -fx-background-color: rgba(234, 179, 8, 0.12);
+    -fx-text-fill: #F5C451;
+    -fx-border-color: rgba(234, 179, 8, 0.36);
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 6px 12px;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.sics-accent-ghost-btn:hover {
+    -fx-background-color: rgba(234, 179, 8, 0.22);
+}
+
+.sics-match-combo {
+    -fx-background-color: rgba(14, 17, 23, 0.82);
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 2px 6px;
+    -fx-font-size: 12px;
+}
+
+.sics-match-combo .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #F4F4F5;
+    -fx-padding: 4px 8px;
+}
+
+.sics-match-combo .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.sics-match-combo .arrow {
+    -fx-background-color: #9CA3AF;
+}
+
+.sics-match-combo .combo-box-popup .list-view {
+    -fx-background-color: #11141B;
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+}
+
+.sics-match-combo .combo-box-popup .list-cell {
+    -fx-background-color: #11141B;
+    -fx-text-fill: #E4E4E7;
+    -fx-padding: 8px 12px;
+}
+
+.sics-match-combo .combo-box-popup .list-cell:hover,
+.sics-match-combo .combo-box-popup .list-cell:selected {
+    -fx-background-color: #1E2430;
+    -fx-text-fill: #F5C451;
+}
+
+/* Right-side Stand & Price Inspector Drawer */
+.sics-drawer {
+    -fx-background-color: rgba(12, 15, 20, 0.90);
+    -fx-border-color: rgba(255, 255, 255, 0.10);
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 12px;
+}
+
+.sics-drawer-title {
+    -fx-text-fill: #F4F4F5;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 6px 0;
+}
+
+.sics-stand-row {
+    -fx-background-color: rgba(255, 255, 255, 0.03);
+    -fx-border-color: rgba(255, 255, 255, 0.06);
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 8px 10px;
+    -fx-cursor: hand;
+}
+
+.sics-stand-row:hover {
+    -fx-background-color: rgba(234, 179, 8, 0.10);
+    -fx-border-color: rgba(234, 179, 8, 0.35);
+}
+
+.sics-stand-name {
+    -fx-text-fill: #F4F4F5;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.sics-stand-meta {
+    -fx-text-fill: #9CA3AF;
+    -fx-font-size: 10px;
+}
+
+.sics-stand-price {
+    -fx-text-fill: #F5C451;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+/* Bottom Floating Seat Dock */
+.sics-bottom-dock {
+    -fx-background-color: rgba(12, 14, 19, 0.90);
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-border-radius: 16px;
+    -fx-background-radius: 16px;
+    -fx-padding: 10px 16px;
+}
+
+.sics-dock-title {
+    -fx-text-fill: #F4F4F5;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.sics-dock-sub {
+    -fx-text-fill: #9CA3AF;
+    -fx-font-size: 11px;
+}
+
+.sics-dock-price {
+    -fx-text-fill: #F5C451;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 8px 0 8px;
+}
+
+.sics-divider {
+    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-pref-width: 1px;
+    -fx-min-width: 1px;
+    -fx-max-width: 1px;
+    -fx-pref-height: 26px;
+}
+
+.sics-primary-cta {
+    -fx-background-color: #EAB308;
+    -fx-text-fill: #090A0D;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10px;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+
+.sics-primary-cta:hover {
+    -fx-background-color: #FACC15;
+}
+
+.sics-primary-cta:disabled {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-text-fill: #71717A;
+}
+
+.sics-scroll-clean {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.sics-scroll-clean > .viewport {
+    -fx-background-color: transparent;
+}

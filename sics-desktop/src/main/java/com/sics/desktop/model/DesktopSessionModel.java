@@ -47,7 +47,7 @@ public final class DesktopSessionModel {
                 loadInitialMatch();
                 return;
             } catch (Exception ex) {
-                fallbackToOffline("MySQL JDBC unavailable (" + ex.getMessage() + ") — Offline Demo");
+                fallbackToOffline("Offline Demo · MySQL not connected");
                 return;
             }
         }
@@ -58,16 +58,16 @@ public final class DesktopSessionModel {
                 http.checkHealth();
                 this.repository = http;
                 this.activeMode = DataSourceMode.SERVER_SYNC;
-                this.connectionStatusText = "Connected: Server Sync (" + config.getServerUrl() + ")";
+                this.connectionStatusText = "Server Sync · Live";
                 loadInitialMatch();
                 return;
             } catch (Exception ex) {
-                fallbackToOffline("Server unavailable (" + ex.getMessage() + ") — Offline Demo");
+                fallbackToOffline("Offline Demo · Server not connected");
                 return;
             }
         }
 
-        fallbackToOffline("Offline Demo Mode (in-memory SICS data)");
+        fallbackToOffline("Offline Demo");
     }
 
     private void fallbackToOffline(String status) {

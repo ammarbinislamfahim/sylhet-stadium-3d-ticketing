@@ -6,14 +6,15 @@ import com.sics.core.model.SeatStatus;
 import com.sics.core.model.StandSection;
 import com.sics.core.stadium.CameraMode;
 import com.sics.desktop.controller.MainController;
+import com.sics.desktop.model.DataSourceMode;
 import com.sics.desktop.model.LightingMode;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -23,88 +24,84 @@ import javafx.util.StringConverter;
 import java.util.List;
 
 /**
- * Sleek futuristic dark-glass HUD matching the reference video:
- * clean corner typography, collapsible stand-price drawer, and contextual bottom pill
- * supporting Overview -> Block Select -> 3D Seat Sightline -> Book Seat.
+ * Clean, architectural 2D HUD overlay styled via sics-ui.css:
+ * - Unobstructed 3D viewport with crisp top typography and zero leaked raw errors
+ * - Collapsible right-side Stands & Pricing schedule drawer
+ * - Structured bottom floating dock with two-line seat readout, tabular BDT price, and contextual actions
  */
 public final class HudOverlayView extends BorderPane {
 
     private final MainController controller;
-    private final Label statusBadge = new Label();
+    private final Label statusBadge = new Label("Offline Demo");
     private final ComboBox<MatchEvent> matchCombo = new ComboBox<>();
     private final Button standsToggleBtn = new Button("Stands & Prices");
     private final Button lightingButton = new Button("Daylight");
     private final Button connectionButton = new Button("Database");
-    private final FlowPane standChipRow = new FlowPane(8, 8);
 
-    private final HBox bottomPill = new HBox(10);
-    private final Label seatSummaryLabel = new Label("Click any stand or seat to zoom to block view");
-    private final Label priceBadgeLabel = new Label("৳200 – ৳2,000");
-    private final Button preview3dButton = new Button("3D Seat View");
+    private final VBox standsDrawer = new VBox(8);
+    private final VBox standsListBox = new VBox(6);
+
+    private final HBox bottomDock = new HBox(14);
+    private final Label seatTitleLabel = new Label("Sylhet International Cricket Stadium");
+    private final Label seatSubLabel = new Label("Click any stand or seat to zoom into block view");
+    private final Label priceBadgeLabel = new Label("৳ 200 – 2,000");
+    private final Button preview3dButton = new Button("3D Sightline");
     private final Button backToBlockButton = new Button("Back to Block");
     private final Button backOverviewButton = new Button("Overview");
-    private final Button bookButton = new Button("Select Seat");
+    private final Button bookButton = new Button("Reserve Seat");
 
     private Runnable onOpenConnectionDialog = () -> {};
     private Runnable onOpenBookingDialog = () -> {};
     private boolean updatingMatches;
-    private boolean standsExpanded = false;
+    private boolean drawerOpen = false;
 
     public HudOverlayView(MainController controller) {
         this.controller = controller;
         setPickOnBounds(false);
-        setPadding(new Insets(18, 24, 22, 24));
+        setPadding(new Insets(20, 24, 24, 24));
 
         setTop(buildTopBar());
-        setBottom(buildBottomBar());
+        setRight(buildStandsDrawer());
+        setBottom(buildBottomDock());
     }
 
     public void setOnOpenConnectionDialog(Runnable handler) { this.onOpenConnectionDialog = handler; }
     public void setOnOpenBookingDialog(Runnable handler) { this.onOpenBookingDialog = handler; }
 
-    private VBox buildTopBar() {
+    private HBox buildTopBar() {
         Label venueTitle = new Label("SYLHET INTERNATIONAL CRICKET STADIUM");
-        venueTitle.setStyle("-fx-text-fill: #F4F4F5; -fx-font-size: 13px; -fx-font-weight: bold;");
+        venueTitle.getStyleClass().add("sics-venue-title");
 
-        statusBadge.setStyle("-fx-text-fill: #86EFAC; -fx-font-size: 11px;");
+        Label venueSub = new Label("Lakatura, Sylhet  ·  Interactive 3D Ticketing");
+        venueSub.getStyleClass().add("sics-venue-sub");
 
-        connectionButton.setStyle("-fx-background-color: transparent; -fx-text-fill: #A1A1AA; "
-                + "-fx-border-color: rgba(244,244,245,0.16); -fx-border-radius: 6; -fx-background-radius: 6; "
-                + "-fx-padding: 2 8 2 8; -fx-font-size: 10px; -fx-cursor: hand;");
+        statusBadge.getStyleClass().add("sics-status-chip");
+        connectionButton.getStyleClass().add("sics-ghost-btn");
         connectionButton.setOnAction(e -> onOpenConnectionDialog.run());
 
-        HBox leftMeta = new HBox(10, statusBadge, connectionButton);
-        leftMeta.setAlignment(Pos.CENTER_LEFT);
-        VBox leftBox = new VBox(4, venueTitle, leftMeta);
+        HBox statusRow = new HBox(8, statusBadge, connectionButton);
+        statusRow.setAlignment(Pos.CENTER_LEFT);
+        VBox leftBox = new VBox(4, venueTitle, venueSub, statusRow);
 
+        matchCombo.getStyleClass().add("sics-match-combo");
         matchCombo.setConverter(new StringConverter<>() {
             @Override
             public String toString(MatchEvent m) {
-                return m == null ? "" : m.getTitle().toUpperCase();
+                return m == null ? "" : m.getTitle();
             }
             @Override
             public MatchEvent fromString(String s) { return null; }
         });
-        matchCombo.setStyle("-fx-background-color: rgba(13, 15, 20, 0.72); -fx-text-fill: #F4F4F5; "
-                + "-fx-border-color: rgba(244,244,245,0.14); -fx-border-radius: 8; -fx-background-radius: 8; -fx-font-size: 11px;");
         matchCombo.setOnAction(e -> {
             if (!updatingMatches && matchCombo.getValue() != null) {
                 controller.selectMatchAsync(matchCombo.getValue());
             }
         });
 
-        standsToggleBtn.setStyle("-fx-background-color: rgba(234, 179, 8, 0.14); -fx-text-fill: #F6BE4F; "
-                + "-fx-border-color: rgba(234, 179, 8, 0.45); -fx-border-radius: 8; -fx-background-radius: 8; "
-                + "-fx-padding: 5 12 5 12; -fx-font-size: 11px; -fx-font-weight: bold; -fx-cursor: hand;");
-        standsToggleBtn.setOnAction(e -> {
-            standsExpanded = !standsExpanded;
-            standChipRow.setVisible(standsExpanded);
-            standChipRow.setManaged(standsExpanded);
-        });
+        standsToggleBtn.getStyleClass().add("sics-accent-ghost-btn");
+        standsToggleBtn.setOnAction(e -> setDrawerOpen(!drawerOpen));
 
-        lightingButton.setStyle("-fx-background-color: rgba(13, 15, 20, 0.72); -fx-text-fill: #E4E4E7; "
-                + "-fx-border-color: rgba(244,244,245,0.14); -fx-border-radius: 8; -fx-background-radius: 8; "
-                + "-fx-padding: 5 12 5 12; -fx-font-size: 11px; -fx-cursor: hand;");
+        lightingButton.getStyleClass().add("sics-ghost-btn");
         lightingButton.setOnAction(e -> controller.toggleLightingMode());
 
         HBox rightBox = new HBox(8, matchCombo, standsToggleBtn, lightingButton);
@@ -112,57 +109,83 @@ public final class HudOverlayView extends BorderPane {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox topRow = new HBox(12, leftBox, spacer, rightBox);
+        HBox topRow = new HBox(16, leftBox, spacer, rightBox);
         topRow.setAlignment(Pos.TOP_LEFT);
-
-        standChipRow.setPickOnBounds(false);
-        standChipRow.setAlignment(Pos.CENTER_RIGHT);
-        standChipRow.setVisible(false);
-        standChipRow.setManaged(false);
-
-        VBox wrapper = new VBox(10, topRow, standChipRow);
-        wrapper.setPickOnBounds(false);
-        return wrapper;
+        topRow.setPickOnBounds(false);
+        return topRow;
     }
 
-    private HBox buildBottomBar() {
-        seatSummaryLabel.setStyle("-fx-text-fill: #F4F4F5; -fx-font-size: 12px; -fx-font-weight: bold;");
+    private VBox buildStandsDrawer() {
+        Label header = new Label("Stands & Ticket Pricing");
+        header.getStyleClass().add("sics-drawer-title");
 
-        priceBadgeLabel.setStyle("-fx-background-color: rgba(234, 179, 8, 0.14); -fx-text-fill: #F6BE4F; "
-                + "-fx-border-color: rgba(234, 179, 8, 0.50); -fx-border-radius: 8; -fx-background-radius: 8; "
-                + "-fx-padding: 4 10 4 10; -fx-font-size: 12px; -fx-font-weight: bold;");
+        ScrollPane scroll = new ScrollPane(standsListBox);
+        scroll.getStyleClass().add("sics-scroll-clean");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setMaxHeight(420);
 
-        String ghostBtnStyle = "-fx-background-color: rgba(255,255,255,0.10); -fx-text-fill: #F4F4F5; "
-                + "-fx-border-color: rgba(255,255,255,0.14); -fx-border-radius: 14; -fx-background-radius: 14; "
-                + "-fx-padding: 6 12 6 12; -fx-font-size: 11px; -fx-cursor: hand;";
+        standsDrawer.getChildren().addAll(header, scroll);
+        standsDrawer.getStyleClass().add("sics-drawer");
+        standsDrawer.setPrefWidth(272);
+        standsDrawer.setMaxWidth(272);
+        standsDrawer.setMaxHeight(480);
+        BorderPane.setMargin(standsDrawer, new Insets(12, 0, 12, 0));
+        BorderPane.setAlignment(standsDrawer, Pos.TOP_RIGHT);
+        setDrawerOpen(false);
+        return standsDrawer;
+    }
 
-        preview3dButton.setStyle(ghostBtnStyle);
+    private HBox buildBottomDock() {
+        seatTitleLabel.getStyleClass().add("sics-dock-title");
+        seatSubLabel.getStyleClass().add("sics-dock-sub");
+        VBox seatText = new VBox(2, seatTitleLabel, seatSubLabel);
+        seatText.setAlignment(Pos.CENTER_LEFT);
+
+        Region divider1 = new Region();
+        divider1.getStyleClass().add("sics-divider");
+
+        priceBadgeLabel.getStyleClass().add("sics-dock-price");
+
+        Region divider2 = new Region();
+        divider2.getStyleClass().add("sics-divider");
+
+        preview3dButton.getStyleClass().add("sics-ghost-btn");
         preview3dButton.setOnAction(e -> controller.previewSelectedSeatIn3D());
 
-        backToBlockButton.setStyle(ghostBtnStyle);
+        backToBlockButton.getStyleClass().add("sics-ghost-btn");
         backToBlockButton.setOnAction(e -> controller.backToBlockSelection());
 
-        backOverviewButton.setStyle(ghostBtnStyle);
+        backOverviewButton.getStyleClass().add("sics-ghost-btn");
         backOverviewButton.setOnAction(e -> controller.backToStadiumOverview());
 
-        bookButton.setStyle("-fx-background-color: #EAB308; -fx-text-fill: #090A0D; -fx-font-weight: bold; "
-                + "-fx-background-radius: 14; -fx-padding: 6 14 6 14; -fx-font-size: 11px; -fx-cursor: hand;");
+        bookButton.getStyleClass().add("sics-primary-cta");
         bookButton.setOnAction(e -> onOpenBookingDialog.run());
 
-        bottomPill.getChildren().addAll(
-                seatSummaryLabel, priceBadgeLabel, preview3dButton, backToBlockButton, backOverviewButton, bookButton);
-        bottomPill.setAlignment(Pos.CENTER);
-        bottomPill.setStyle("-fx-background-color: rgba(11, 13, 18, 0.88); -fx-background-radius: 22; "
-                + "-fx-padding: 8 16 8 16; -fx-border-color: rgba(244,244,245,0.13); -fx-border-radius: 22;");
+        bottomDock.getChildren().addAll(
+                seatText, divider1, priceBadgeLabel, divider2,
+                preview3dButton, backToBlockButton, backOverviewButton, bookButton);
+        bottomDock.setAlignment(Pos.CENTER);
+        bottomDock.getStyleClass().add("sics-bottom-dock");
 
-        HBox container = new HBox(bottomPill);
+        HBox container = new HBox(bottomDock);
         container.setAlignment(Pos.BOTTOM_CENTER);
         container.setPickOnBounds(false);
         return container;
     }
 
+    private void setDrawerOpen(boolean open) {
+        this.drawerOpen = open;
+        standsDrawer.setVisible(open);
+        standsDrawer.setManaged(open);
+    }
+
     public void refreshData() {
-        statusBadge.setText("● " + controller.getModel().getConnectionStatusText());
+        statusBadge.setText(controller.getModel().getConnectionStatusText());
+        statusBadge.getStyleClass().remove("sics-status-chip-ok");
+        if (controller.getModel().getActiveMode() != DataSourceMode.OFFLINE_DEMO) {
+            statusBadge.getStyleClass().add("sics-status-chip-ok");
+        }
 
         updatingMatches = true;
         try {
@@ -173,26 +196,33 @@ public final class HudOverlayView extends BorderPane {
             updatingMatches = false;
         }
 
-        standChipRow.getChildren().clear();
+        standsListBox.getChildren().clear();
         for (StandSection stand : controller.getModel().getStands()) {
-            Button chip = new Button(stand.getDisplayName() + "  •  ৳" + String.format("%,d", stand.getPriceBdt()));
-            chip.setStyle("-fx-background-color: rgba(13, 15, 20, 0.88); -fx-text-fill: #E4E4E7; "
-                    + "-fx-border-color: rgba(244,244,245,0.14); -fx-border-radius: 8; "
-                    + "-fx-background-radius: 8; -fx-padding: 6 10 6 10; -fx-font-size: 11px; -fx-cursor: hand;");
-            chip.setOnAction(e -> {
-                standsExpanded = false;
-                standChipRow.setVisible(false);
-                standChipRow.setManaged(false);
+            Label name = new Label(stand.getDisplayName());
+            name.getStyleClass().add("sics-stand-name");
+            Label meta = new Label(stand.getCompassSide() + "  ·  " + stand.getAvailableSeats() + " available");
+            meta.getStyleClass().add("sics-stand-meta");
+            VBox left = new VBox(2, name, meta);
+            HBox.setHgrow(left, Priority.ALWAYS);
+
+            Label price = new Label("৳ " + String.format("%,d", stand.getPriceBdt()));
+            price.getStyleClass().add("sics-stand-price");
+
+            HBox row = new HBox(10, left, price);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("sics-stand-row");
+            row.setOnMouseClicked(e -> {
+                setDrawerOpen(false);
                 controller.focusStand(stand);
             });
-            standChipRow.getChildren().add(chip);
+            standsListBox.getChildren().add(row);
         }
         refreshSelection();
     }
 
     public void refreshSelection() {
         LightingMode lMode = controller.getModel().getLightingMode();
-        lightingButton.setText(lMode == LightingMode.DAYLIGHT ? "Floodlit Night" : "Daylight");
+        lightingButton.setText(lMode == LightingMode.DAYLIGHT ? "Night Mode" : "Daylight");
 
         Seat active = controller.getModel().getSelectedSeat();
         Seat hovered = controller.getModel().getHoveredSeat();
@@ -209,28 +239,25 @@ public final class HudOverlayView extends BorderPane {
         setVisibleManaged(backOverviewButton, !inOverview);
 
         if (shown == null) {
-            seatSummaryLabel.setText(inBlock
-                    ? "Block View • Click any seat to select, click again for 3D sightline"
-                    : "Overview • Click any stand or seat to zoom into block view");
-            priceBadgeLabel.setText("৳200 – ৳2,000");
+            seatTitleLabel.setText(inBlock ? "Block Selection" : "Stadium Overview");
+            seatSubLabel.setText(inBlock
+                    ? "Hover or click a seat to select  ·  Click again for 3D sightline"
+                    : "Click any stand or seat to zoom into block view");
+            priceBadgeLabel.setText("৳ 200 – 2,000");
             bookButton.setDisable(true);
-            bookButton.setText("Select Seat");
+            bookButton.setText("Reserve Seat");
             return;
         }
 
-        String statusTag = shown.getStatus() == SeatStatus.BOOKED ? " (Booked)" : "";
-        seatSummaryLabel.setText(shown.summaryLabel() + statusTag);
-        priceBadgeLabel.setText(shown.formatPriceBdt());
+        String availability = shown.getStatus() == SeatStatus.BOOKED ? "Booked" : "Available";
+        seatTitleLabel.setText(shown.getStandName());
+        seatSubLabel.setText("Block " + shown.getBlockLabel() + "  ·  Row " + shown.getRowLabel()
+                + "  ·  Seat " + shown.getSeatNumber() + "  ·  " + availability);
+        priceBadgeLabel.setText("৳ " + String.format("%,d", shown.getPriceBdt()));
 
         boolean canBook = active != null && active.getStatus() == SeatStatus.AVAILABLE;
         bookButton.setDisable(!canBook);
-        if (active == null) {
-            bookButton.setText("Select Seat");
-        } else if (active.getStatus() == SeatStatus.BOOKED) {
-            bookButton.setText("Booked");
-        } else {
-            bookButton.setText("Book Seat (" + active.formatPriceBdt() + ")");
-        }
+        bookButton.setText(active != null && active.getStatus() == SeatStatus.BOOKED ? "Booked" : "Reserve Seat");
     }
 
     private static void setVisibleManaged(Button btn, boolean show) {

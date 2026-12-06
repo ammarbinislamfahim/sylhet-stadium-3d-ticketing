@@ -26,6 +26,10 @@ public final class DesktopApp extends Application {
         this.rootView = new MainWindowView(controller, config);
 
         Scene scene = new Scene(rootView, 1280, 780);
+        var cssUrl = DesktopApp.class.getResource("/sics-ui.css");
+        if (cssUrl != null) {
+            scene.getStylesheets().add(cssUrl.toExternalForm());
+        }
         stage.setTitle("Sylhet International Cricket Stadium — 3D Seat Sightline & Ticketing");
         stage.setScene(scene);
         stage.show();

@@ -298,9 +298,9 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         }
 
         if (nightSnapshot) {
-            GLES20.glClearColor(0.05f, 0.06f, 0.09f, 1.0f);
+            GLES20.glClearColor(0.043f, 0.051f, 0.071f, 1.0f);
         } else {
-            GLES20.glClearColor(0.62f, 0.79f, 0.91f, 1.0f);
+            GLES20.glClearColor(0.66f, 0.80f, 0.90f, 1.0f);
         }
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
 
@@ -350,21 +350,23 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
     private void buildStaticSicsMesh() {
         List<Float> v = new ArrayList<>(60_000);
-        addBox(v, 0, -0.3f, 0, 340, 0.3f, 340, 0.07f, 0.11f, 0.08f);
+        addBox(v, 0, -0.3f, 0, 340, 0.3f, 340, 0.09f, 0.17f, 0.09f);
 
         int segs = 48;
         for (int i = 0; i < segs; i++) {
             double a0 = 2.0 * Math.PI * i / segs;
             double a1 = 2.0 * Math.PI * (i + 1) / segs;
-            float stripe = (i % 2 == 0) ? 0.12f : 0.15f;
+            float r = (i % 2 == 0) ? 0.13f : 0.16f;
+            float g = (i % 2 == 0) ? 0.34f : 0.38f;
+            float b = (i % 2 == 0) ? 0.17f : 0.19f;
             addTri(v, 0, 0.02f, 0,
                     (float) (64 * Math.cos(a0)), 0.02f, (float) (72 * Math.sin(a0)),
                     (float) (64 * Math.cos(a1)), 0.02f, (float) (72 * Math.sin(a1)),
-                    stripe, 0.31f, 0.15f);
+                    r, g, b);
         }
 
         // Center pitch square (5 pitches)
-        addBox(v, 0, 0.08f, 0, 16.5f, 0.04f, 22.8f, 0.18f, 0.37f, 0.20f);
+        addBox(v, 0, 0.08f, 0, 16.5f, 0.04f, 22.8f, 0.18f, 0.39f, 0.21f);
         for (int i = -2; i <= 2; i++) {
             addBox(v, i * 3.15f, 0.12f, 0, 2.5f, 0.04f, 20.1f, 0.60f, 0.53f, 0.40f);
         }
@@ -415,27 +417,27 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
             }
         }
 
-        // North Grand Stand rear spine + sightscreen + 11 red gables
-        addBox(v, 0, 7.1f, -96.5f, 98, 14.2f, 8, 0.82f, 0.84f, 0.86f);
-        addBox(v, 0, 3.2f, -75.2f, 22, 6.4f, 1.2f, 0.10f, 0.12f, 0.14f);
+        // North Grand Stand rear spine + sightscreen + 11 terracotta gables
+        addBox(v, 0, 7.1f, -96.5f, 98, 14.2f, 8, 0.88f, 0.89f, 0.91f);
+        addBox(v, 0, 3.2f, -75.2f, 22, 6.4f, 1.2f, 0.08f, 0.10f, 0.12f);
         for (int i = -5; i <= 5; i++) {
             float h = (i == 0) ? 4.8f : 3.4f;
-            addBox(v, i * 8.6f, 14.6f + h * 0.5f, -93.2f, 8.0f, h, 14f, 0.64f, 0.17f, 0.15f);
+            addBox(v, i * 8.6f, 14.6f + h * 0.5f, -93.2f, 8.0f, h, 14f, 0.58f, 0.20f, 0.16f);
         }
 
-        // South Media Center portal
-        addBox(v, -23.0f, 8.5f, 82.5f, 2.4f, 17.0f, 15, 0.88f, 0.90f, 0.92f);
-        addBox(v, 23.0f, 8.5f, 82.5f, 2.4f, 17.0f, 15, 0.88f, 0.90f, 0.92f);
-        addBox(v, 0, 16.9f, 82f, 48.4f, 1.8f, 16.5f, 0.88f, 0.90f, 0.92f);
-        addBox(v, 0, 2.6f, 76f, 20f, 5.2f, 1.2f, 0.09f, 0.10f, 0.12f);
-        addBox(v, 0, 9.6f, 83f, 43f, 6.2f, 11f, 0.24f, 0.50f, 0.62f);
+        // South Media Center portal (tinted architectural glazing)
+        addBox(v, -23.0f, 8.5f, 82.5f, 2.4f, 17.0f, 15, 0.88f, 0.89f, 0.91f);
+        addBox(v, 23.0f, 8.5f, 82.5f, 2.4f, 17.0f, 15, 0.88f, 0.89f, 0.91f);
+        addBox(v, 0, 16.9f, 82f, 48.4f, 1.8f, 16.5f, 0.88f, 0.89f, 0.91f);
+        addBox(v, 0, 2.6f, 76f, 20f, 5.2f, 1.2f, 0.08f, 0.09f, 0.11f);
+        addBox(v, 0, 9.6f, 83f, 43f, 6.2f, 11f, 0.10f, 0.18f, 0.27f);
 
-        // Eastern tensile canopy bays + glowing amber LED upper fascia strip
+        // Eastern tensile canopy bays + refined dark-gold LED upper fascia strip
         for (int i = 0; i < 16; i++) {
             double deg = -56.0 + 114.0 * ((i + 0.5) / 16.0);
             double rad = Math.toRadians(deg);
-            addBox(v, (float) (82.5 * Math.cos(rad)), 17.8f, (float) (90.5 * Math.sin(rad)), 9.5f, 1.6f, 9.5f, 0.95f, 0.96f, 0.97f);
-            addBox(v, (float) (76.6 * Math.cos(rad)), 8.95f, (float) (84.6 * Math.sin(rad)), 8.2f, 0.95f, 0.6f, 0.96f, 0.68f, 0.16f);
+            addBox(v, (float) (82.5 * Math.cos(rad)), 17.8f, (float) (90.5 * Math.sin(rad)), 9.5f, 1.6f, 9.5f, 0.94f, 0.95f, 0.97f);
+            addBox(v, (float) (76.6 * Math.cos(rad)), 8.95f, (float) (84.6 * Math.sin(rad)), 8.2f, 0.95f, 0.6f, 0.82f, 0.62f, 0.16f);
         }
 
         // Giant LED Screen above Western Gallery

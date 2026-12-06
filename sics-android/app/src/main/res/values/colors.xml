@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="sics_green">#1B6B3A</color>
-    <color name="sics_green_dark">#0F3D22</color>
-    <color name="sics_amber">#F59E0B</color>
-    <color name="sics_surface">#111820</color>
-    <color name="sics_card">#1A2430</color>
-    <color name="sics_text_primary">#F8FAFC</color>
-    <color name="sics_text_secondary">#CBD5E1</color>
+    <color name="sics_green">#15803D</color>
+    <color name="sics_green_dark">#0D2618</color>
+    <color name="sics_amber">#EAB308</color>
+    <color name="sics_surface">#0B0D12</color>
+    <color name="sics_card">#131720</color>
+    <color name="sics_text_primary">#F4F4F5</color>
+    <color name="sics_text_secondary">#9CA3AF</color>
 </resources>

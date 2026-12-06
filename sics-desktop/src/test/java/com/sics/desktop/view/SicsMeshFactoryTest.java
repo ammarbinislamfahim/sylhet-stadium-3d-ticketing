@@ -1,22 +1,29 @@
 package com.sics.desktop.view;
 
+import com.sics.core.model.MatchFormat;
+import com.sics.core.model.Seat;
 import com.sics.core.model.StandCategory;
+import com.sics.core.stadium.SeatCoordinateGenerator;
 import com.sics.core.stadium.SylhetStadiumBlueprint;
 import javafx.scene.Group;
 import javafx.scene.image.Image;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.MeshView;
 import javafx.scene.shape.TriangleMesh;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SicsMeshFactoryTest {
 
     @Test
-    void buildsOutfieldSculptedSeatsSteppedRisersAndSicsArchitectureHeadlessly() {
+    void buildsOutfieldSculptedSeatsBatchedMeshesAndSicsArchitectureHeadlessly() {
         Image grassTex = SicsMeshFactory.createStripedOutfieldTexture(256, 256);
         assertEquals(256.0, grassTex.getWidth(), 0.1);
         assertEquals(256.0, grassTex.getHeight(), 0.1);
@@ -31,6 +38,21 @@ class SicsMeshFactoryTest {
         TriangleMesh sculptedSeat = SicsMeshFactory.createSculptedSeatMesh();
         assertTrue(sculptedSeat.getPoints().size() >= 120);
         assertTrue(sculptedSeat.getFaces().size() >= 120);
+
+        List<Seat> seats = SeatCoordinateGenerator.generateSeatsForMatch(
+                1L, SylhetStadiumBlueprint.defaultStandsForMatch(1L, MatchFormat.BPL_T20));
+        Map<SicsMeshFactory.SeatMaterialBucket, PhongMaterial> mats = new EnumMap<>(SicsMeshFactory.SeatMaterialBucket.class);
+        for (SicsMeshFactory.SeatMaterialBucket b : SicsMeshFactory.SeatMaterialBucket.values()) {
+            mats.put(b, new PhongMaterial(Color.GRAY));
+        }
+        Map<SicsMeshFactory.SeatMaterialBucket, MeshView> batches = SicsMeshFactory.buildBatchedSeatMeshes(seats, mats);
+        assertTrue(batches.size() >= 4 && batches.size() <= 6, "Seats must batch into <=6 draw-call meshes");
+
+        Seat target = seats.get(42);
+        Seat picked = SicsMeshFactory.findNearestSeat(
+                seats, target.getPosX() + 0.05, target.getPosY(), target.getPosZ() - 0.05, 1.8);
+        assertNotNull(picked);
+        assertEquals(target.getId(), picked.getId());
 
         TriangleMesh riser = SicsMeshFactory.createSteppedRiserMesh(
                 SylhetStadiumBlueprint.getSpec(StandCategory.SHAHEED_ABU_SAYED));

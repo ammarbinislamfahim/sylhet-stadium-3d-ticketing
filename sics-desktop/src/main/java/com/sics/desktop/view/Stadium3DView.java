@@ -9,7 +9,9 @@ import com.sics.core.stadium.SylhetStadiumBlueprint;
 import com.sics.desktop.controller.MainController;
 import com.sics.desktop.model.LightingMode;
 import javafx.collections.ObservableFloatArray;
+import javafx.geometry.Point3D;
 import javafx.scene.AmbientLight;
+import javafx.scene.DirectionalLight;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.PerspectiveCamera;
@@ -27,13 +29,15 @@ import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Translate;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Interactive JavaFX 3D viewport rendering SICS with upright sculpted chairs,
- * exact stepped risers, scrolling LED fascia ribbons, and Nocturnal Architectural lighting.
+ * Low-GPU-footprint JavaFX 3D viewport:
+ * - Renders all ~1,894 seats in 6 material-batched MeshViews (instead of 1,894 separate draw calls)
+ * - Uses spatial PickResult point lookup for exact individual seat hover & selection
+ * - Shades geometry with dual DirectionalLights for realistic architectural depth
  */
 public final class Stadium3DView {
 
@@ -41,21 +45,19 @@ public final class Stadium3DView {
     private final SubScene subScene;
     private final PerspectiveCamera camera;
     private final Group worldGroup;
-    private final Group seatsGroup;
+    private final Group batchedSeatsGroup;
+    private final Group highlightSeatsGroup;
     private final AmbientLight ambientLight;
+    private final DirectionalLight keyDirLight;
+    private final DirectionalLight fillDirLight;
     private final Group floodlightLightsGroup;
     private final List<MeshView> scrollingLedRibbons = new ArrayList<>();
-    private final Map<Long, MeshView> seatNodes = new HashMap<>();
 
     private final TriangleMesh sculptedSeatMesh = SicsMeshFactory.createSculptedSeatMesh();
     private final TriangleMesh greenMatMesh = SicsMeshFactory.createGreenGalleryMatMesh();
 
-    private final PhongMaterial tanSeatMat = new PhongMaterial(ThemeTokens.SEAT_TAN_VIP);
-    private final PhongMaterial sageSeatMat = new PhongMaterial(ThemeTokens.SEAT_SAGE);
-    private final PhongMaterial crimsonSeatMat = new PhongMaterial(ThemeTokens.SEAT_CRIMSON);
-    private final PhongMaterial champagneSeatMat = new PhongMaterial(ThemeTokens.SEAT_CHAMPAGNE);
-    private final PhongMaterial grassSpotMat = new PhongMaterial(ThemeTokens.SEAT_LAWN_MAT);
-    private final PhongMaterial bookedMat = new PhongMaterial(ThemeTokens.SEAT_BOOKED);
+    private final Map<SicsMeshFactory.SeatMaterialBucket, PhongMaterial> bucketMaterials =
+            new EnumMap<>(SicsMeshFactory.SeatMaterialBucket.class);
     private final PhongMaterial rowHighlightMat;
     private final PhongMaterial selectedMat;
 
@@ -65,6 +67,13 @@ public final class Stadium3DView {
 
     public Stadium3DView(MainController controller) {
         this.controller = controller;
+
+        bucketMaterials.put(SicsMeshFactory.SeatMaterialBucket.VIP_TAN, new PhongMaterial(ThemeTokens.SEAT_TAN_VIP));
+        bucketMaterials.put(SicsMeshFactory.SeatMaterialBucket.CHAMPAGNE, new PhongMaterial(ThemeTokens.SEAT_CHAMPAGNE));
+        bucketMaterials.put(SicsMeshFactory.SeatMaterialBucket.SAGE, new PhongMaterial(ThemeTokens.SEAT_SAGE));
+        bucketMaterials.put(SicsMeshFactory.SeatMaterialBucket.CRIMSON, new PhongMaterial(ThemeTokens.SEAT_CRIMSON));
+        bucketMaterials.put(SicsMeshFactory.SeatMaterialBucket.LAWN_MAT, new PhongMaterial(ThemeTokens.SEAT_LAWN_MAT));
+        bucketMaterials.put(SicsMeshFactory.SeatMaterialBucket.BOOKED, new PhongMaterial(ThemeTokens.SEAT_BOOKED));
 
         Image amberGlow = SicsMeshFactory.createLedBannerTexture(64, 64, " ");
         this.rowHighlightMat = new PhongMaterial(ThemeTokens.SEAT_ROW_GLOW);
@@ -76,28 +85,30 @@ public final class Stadium3DView {
         this.worldGroup = new Group();
         this.worldGroup.getTransforms().add(new Rotate(180.0, Rotate.X_AXIS));
 
-        this.seatsGroup = new Group();
-        this.ambientLight = new AmbientLight(Color.rgb(112, 118, 128));
+        this.batchedSeatsGroup = new Group();
+        this.highlightSeatsGroup = new Group();
+        this.ambientLight = new AmbientLight(Color.rgb(74, 80, 92));
+        this.keyDirLight = new DirectionalLight(Color.rgb(240, 232, 214));
+        this.keyDirLight.setDirection(new Point3D(0.45, -0.82, 0.35));
+        this.fillDirLight = new DirectionalLight(Color.rgb(108, 126, 152));
+        this.fillDirLight.setDirection(new Point3D(-0.45, -0.68, -0.50));
         this.floodlightLightsGroup = new Group();
-
-        PointLight keyLight = new PointLight(Color.rgb(255, 240, 214));
-        keyLight.setTranslateX(-95);
-        keyLight.setTranslateY(165);
-        keyLight.setTranslateZ(-65);
 
         this.worldGroup.getChildren().addAll(
                 ambientLight,
-                keyLight,
+                keyDirLight,
+                fillDirLight,
                 floodlightLightsGroup,
                 SicsMeshFactory.buildStaticArchitectureGroup(scrollingLedRibbons),
                 SicsMeshFactory.buildFloodlightTowers(),
-                seatsGroup
+                batchedSeatsGroup,
+                highlightSeatsGroup
         );
 
         this.camera = new PerspectiveCamera(true);
         this.camera.setFieldOfView(46.0);
         this.camera.setNearClip(0.4);
-        this.camera.setFarClip(850.0);
+        this.camera.setFarClip(900.0);
 
         this.subScene = new SubScene(worldGroup, 1280, 760, true, SceneAntialiasing.BALANCED);
         this.subScene.setCamera(camera);
@@ -111,85 +122,61 @@ public final class Stadium3DView {
     }
 
     public void rebuildSeats(List<Seat> seats) {
-        seatsGroup.getChildren().clear();
-        seatNodes.clear();
-
-        for (Seat s : seats) {
-            boolean isGreen = StandCategory.GREEN_GALLERY.name().equals(s.getStandCode());
-            MeshView seatMesh = new MeshView(isGreen ? greenMatMesh : sculptedSeatMesh);
-            seatMesh.setCullFace(CullFace.NONE);
-            seatMesh.setTranslateX(s.getPosX());
-            seatMesh.setTranslateY(s.getPosY());
-            seatMesh.setTranslateZ(s.getPosZ());
-            // Rotate strictly around Y_AXIS so seats stay upright and face the center pitch
-            seatMesh.setRotationAxis(Rotate.Y_AXIS);
-            double facingDeg = Math.toDegrees(Math.atan2(-s.getPosX(), -s.getPosZ()));
-            seatMesh.setRotate(facingDeg);
-            seatMesh.setUserData(s);
-            seatNodes.put(s.getId(), seatMesh);
-            seatsGroup.getChildren().add(seatMesh);
-        }
+        batchedSeatsGroup.getChildren().clear();
+        Map<SicsMeshFactory.SeatMaterialBucket, MeshView> batches =
+                SicsMeshFactory.buildBatchedSeatMeshes(seats, bucketMaterials);
+        batchedSeatsGroup.getChildren().addAll(batches.values());
         refreshSeatHighlights();
     }
 
     public void refreshSeatHighlights() {
+        highlightSeatsGroup.getChildren().clear();
         Seat hovered = controller.getModel().getHoveredSeat();
         Seat selected = controller.getModel().getSelectedSeat();
         String standFilter = controller.getModel().getActiveStandFilter();
 
         for (Seat s : controller.getModel().getSeats()) {
-            MeshView node = seatNodes.get(s.getId());
-            if (node == null) continue;
-            node.setUserData(s);
-
-            if (selected != null && s.getId() == selected.getId()) {
-                node.setMaterial(selectedMat);
-                node.setScaleX(1.22);
-                node.setScaleY(1.25);
-                node.setScaleZ(1.22);
-            } else if (hovered != null && s.getId() == hovered.getId()) {
-                node.setMaterial(selectedMat);
-                node.setScaleX(1.16);
-                node.setScaleY(1.18);
-                node.setScaleZ(1.16);
-            } else if (selected != null
+            boolean isSelected = selected != null && s.getId() == selected.getId();
+            boolean isHovered = hovered != null && s.getId() == hovered.getId();
+            boolean isRowMatch = selected != null
                     && s.getStandCode().equals(selected.getStandCode())
                     && s.getBlockLabel().equals(selected.getBlockLabel())
                     && s.getRowLabel().equals(selected.getRowLabel())
-                    && s.getStatus() == SeatStatus.AVAILABLE) {
-                node.setMaterial(rowHighlightMat);
-                node.setScaleX(1.08);
-                node.setScaleY(1.10);
-                node.setScaleZ(1.08);
-            } else if (hovered != null
+                    && s.getStatus() == SeatStatus.AVAILABLE;
+            boolean isHoverRowMatch = hovered != null && selected == null
                     && s.getStandCode().equals(hovered.getStandCode())
                     && s.getBlockLabel().equals(hovered.getBlockLabel())
-                    && s.getStatus() == SeatStatus.AVAILABLE) {
-                node.setMaterial(rowHighlightMat);
-                node.setScaleX(1.04);
-                node.setScaleY(1.04);
-                node.setScaleZ(1.04);
-            } else if (s.getStatus() == SeatStatus.BOOKED) {
-                node.setMaterial(bookedMat);
-                node.setScaleX(0.95);
-                node.setScaleY(0.92);
-                node.setScaleZ(0.95);
-            } else if (standFilter != null && s.getStandCode().equals(standFilter)) {
-                node.setMaterial(rowHighlightMat);
-                node.setScaleX(1.05);
-                node.setScaleY(1.05);
-                node.setScaleZ(1.05);
-            } else {
-                node.setMaterial(baseMaterialForSeat(s));
-                node.setScaleX(1.0);
-                node.setScaleY(1.0);
-                node.setScaleZ(1.0);
+                    && s.getRowLabel().equals(hovered.getRowLabel())
+                    && s.getStatus() == SeatStatus.AVAILABLE;
+            boolean isStandHighlight = standFilter != null && selected == null && hovered == null
+                    && s.getStandCode().equals(standFilter)
+                    && s.getStatus() == SeatStatus.AVAILABLE
+                    && s.getSeatNumber() % 2 == 1; // light visual cue without flooding draw calls
+
+            if (!isSelected && !isHovered && !isRowMatch && !isHoverRowMatch && !isStandHighlight) {
+                continue;
             }
+
+            boolean isGreen = StandCategory.GREEN_GALLERY.name().equals(s.getStandCode());
+            MeshView hl = new MeshView(isGreen ? greenMatMesh : sculptedSeatMesh);
+            hl.setCullFace(CullFace.NONE);
+            hl.setTranslateX(s.getPosX());
+            hl.setTranslateY(s.getPosY() + 0.02);
+            hl.setTranslateZ(s.getPosZ());
+            hl.setRotationAxis(Rotate.Y_AXIS);
+            hl.setRotate(Math.toDegrees(Math.atan2(-s.getPosX(), -s.getPosZ())));
+            double sc = isSelected ? 1.18 : (isHovered ? 1.12 : 1.05);
+            hl.setScaleX(sc);
+            hl.setScaleY(sc);
+            hl.setScaleZ(sc);
+            hl.setMaterial((isSelected || isHovered) ? selectedMat : rowHighlightMat);
+            hl.setUserData(s);
+            highlightSeatsGroup.getChildren().add(hl);
         }
     }
 
     public void stepLedScroll(double dtSeconds) {
-        float shift = (float) (dtSeconds * 0.085);
+        float shift = (float) (dtSeconds * 0.065);
         for (MeshView ribbon : scrollingLedRibbons) {
             if (ribbon.getMesh() instanceof TriangleMesh tm) {
                 ObservableFloatArray tex = tm.getTexCoords();
@@ -206,9 +193,11 @@ public final class Stadium3DView {
         floodlightLightsGroup.getChildren().clear();
         if (mode == LightingMode.FLOODLIT_NIGHT) {
             subScene.setFill(ThemeTokens.SKY_NIGHT);
-            ambientLight.setColor(Color.rgb(94, 100, 114));
+            ambientLight.setColor(Color.rgb(74, 80, 92));
+            keyDirLight.setColor(Color.rgb(228, 222, 210));
+            fillDirLight.setColor(Color.rgb(98, 114, 140));
             for (double[] tower : SylhetStadiumBlueprint.FLOODLIGHT_TOWERS) {
-                PointLight pl = new PointLight(Color.rgb(255, 244, 214));
+                PointLight pl = new PointLight(Color.rgb(255, 244, 216));
                 pl.setTranslateX(tower[0] * 0.85);
                 pl.setTranslateY(tower[1] + tower[3]);
                 pl.setTranslateZ(tower[2] * 0.85);
@@ -216,7 +205,9 @@ public final class Stadium3DView {
             }
         } else {
             subScene.setFill(ThemeTokens.SKY_DAY);
-            ambientLight.setColor(Color.rgb(202, 206, 202));
+            ambientLight.setColor(Color.rgb(138, 144, 152));
+            keyDirLight.setColor(Color.rgb(255, 248, 232));
+            fillDirLight.setColor(Color.rgb(156, 178, 206));
         }
     }
 
@@ -227,19 +218,6 @@ public final class Stadium3DView {
                 new Rotate(pose.getYawDeg(), Rotate.Y_AXIS),
                 new Rotate(pose.getPitchDeg(), Rotate.X_AXIS)
         );
-    }
-
-    private PhongMaterial baseMaterialForSeat(Seat s) {
-        if (StandCategory.GREEN_GALLERY.name().equals(s.getStandCode())) {
-            return grassSpotMat;
-        }
-        if (s.getStandCode().startsWith("GRAND_STAND")) {
-            return tanSeatMat;
-        }
-        if (StandCategory.CLUB_HOUSE_UPPER.name().equals(s.getStandCode())) {
-            return champagneSeatMat;
-        }
-        return (s.getSeatNumber() % 7 == 0 || s.getSeatNumber() % 7 == 1) ? crimsonSeatMat : sageSeatMat;
     }
 
     private void installMouseInteractions() {
@@ -289,11 +267,16 @@ public final class Stadium3DView {
         });
     }
 
-    private static Seat extractSeat(PickResult result) {
+    private Seat extractSeat(PickResult result) {
         if (result == null) return null;
         Node node = result.getIntersectedNode();
         if (node != null && node.getUserData() instanceof Seat seat) {
             return seat;
+        }
+        if (node != null && node.getParent() == batchedSeatsGroup && result.getIntersectedPoint() != null) {
+            Point3D hit = result.getIntersectedPoint();
+            return SicsMeshFactory.findNearestSeat(
+                    controller.getModel().getSeats(), hit.getX(), hit.getY(), hit.getZ(), 1.8);
         }
         return null;
     }
