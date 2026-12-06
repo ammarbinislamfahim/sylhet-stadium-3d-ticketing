@@ -1,0 +1,8 @@
+# Copy to config/db.properties and customize for your MySQL / MariaDB instance
+db.url=jdbc:mysql://localhost:3306/sics_ticketing?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Dhaka
+db.user=root
+db.password=
+server.port=8080
+server.url=http://localhost:8080
+# Desktop data mode: DIRECT_JDBC, SERVER_SYNC, or OFFLINE_DEMO
+desktop.mode=DIRECT_JDBC
