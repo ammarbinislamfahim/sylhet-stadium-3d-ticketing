@@ -5,6 +5,7 @@ import com.sics.core.model.SeatStatus;
 import com.sics.core.model.StandCategory;
 import com.sics.core.stadium.CameraMode;
 import com.sics.core.stadium.CameraPose;
+import com.sics.core.stadium.CricketBallPhysics;
 import com.sics.core.stadium.SylhetStadiumBlueprint;
 import com.sics.desktop.controller.MainController;
 import com.sics.desktop.model.LightingMode;
@@ -54,6 +55,8 @@ public final class Stadium3DView {
     private final DirectionalLight fillDirLight;
     private final Group floodlightLightsGroup;
     private final Group skyDomeGroup;
+    private final Group ballSimGroup;
+    private final javafx.scene.shape.Sphere[] ballTrailNodes = new javafx.scene.shape.Sphere[8];
     private final List<MeshView> scrollingLedRibbons = new ArrayList<>();
 
     private final TriangleMesh sculptedSeatMesh = SicsMeshFactory.createSculptedSeatMesh();
@@ -110,6 +113,7 @@ public final class Stadium3DView {
         this.fillDirLight.setDirection(new Point3D(-0.45, -0.68, -0.50));
         this.floodlightLightsGroup = new Group();
         this.skyDomeGroup = new Group();
+        this.ballSimGroup = createBallSimGroup();
 
         this.worldGroup.getChildren().addAll(
                 ambientLight,
@@ -120,7 +124,8 @@ public final class Stadium3DView {
                 SicsMeshFactory.buildStaticArchitectureGroup(scrollingLedRibbons),
                 SicsMeshFactory.buildFloodlightTowers(),
                 batchedSeatsGroup,
-                highlightSeatsGroup
+                highlightSeatsGroup,
+                ballSimGroup
         );
 
         this.camera = new PerspectiveCamera(true);
@@ -212,6 +217,58 @@ public final class Stadium3DView {
                 pad.setUserData(s);
                 highlightSeatsGroup.getChildren().add(pad);
             }
+        }
+    }
+
+    private Group createBallSimGroup() {
+        Group g = new Group();
+        g.setVisible(false);
+        g.setMouseTransparent(true);
+
+        PhongMaterial cricketBallMat = new PhongMaterial(Color.rgb(220, 38, 38));
+        cricketBallMat.setSpecularColor(Color.WHITE);
+        javafx.scene.image.WritableImage ballGlow = new javafx.scene.image.WritableImage(2, 2);
+        for (int gx = 0; gx < 2; gx++) {
+            for (int gy = 0; gy < 2; gy++) {
+                ballGlow.getPixelWriter().setColor(gx, gy, Color.rgb(180, 48, 36));
+            }
+        }
+        cricketBallMat.setSelfIlluminationMap(ballGlow);
+
+        PhongMaterial trailMat = new PhongMaterial(Color.rgb(56, 189, 248));
+        javafx.scene.image.WritableImage trailGlow = new javafx.scene.image.WritableImage(2, 2);
+        for (int gx = 0; gx < 2; gx++) {
+            for (int gy = 0; gy < 2; gy++) {
+                trailGlow.getPixelWriter().setColor(gx, gy, Color.rgb(56, 189, 248));
+            }
+        }
+        trailMat.setSelfIlluminationMap(trailGlow);
+
+        for (int i = 0; i < ballTrailNodes.length; i++) {
+            double r = (i == 0) ? 0.36 : Math.max(0.10, 0.24 - i * 0.02);
+            javafx.scene.shape.Sphere sp = new javafx.scene.shape.Sphere(r, 10);
+            sp.setMaterial(i == 0 ? cricketBallMat : trailMat);
+            ballTrailNodes[i] = sp;
+            g.getChildren().add(sp);
+        }
+        return g;
+    }
+
+    public void stepBallSimulation(double simTimeSec, boolean active) {
+        if (ballSimGroup.isVisible() != active) {
+            ballSimGroup.setVisible(active);
+        }
+        if (!active) return;
+
+        Seat sel = controller.getModel().getSelectedSeat();
+        double biasX = sel != null ? sel.getPosX() : 22.0;
+        double biasZ = sel != null ? sel.getPosZ() : 78.0;
+        for (int i = 0; i < ballTrailNodes.length; i++) {
+            double t = Math.max(0.0, simTimeSec - i * 0.06);
+            double[] p = CricketBallPhysics.sampleBallPosition(t, biasX, biasZ);
+            ballTrailNodes[i].setTranslateX(p[0]);
+            ballTrailNodes[i].setTranslateY(p[1]);
+            ballTrailNodes[i].setTranslateZ(p[2]);
         }
     }
 

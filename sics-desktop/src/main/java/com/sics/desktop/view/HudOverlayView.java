@@ -5,6 +5,7 @@ import com.sics.core.model.Seat;
 import com.sics.core.model.SeatStatus;
 import com.sics.core.model.StandSection;
 import com.sics.core.stadium.CameraMode;
+import com.sics.core.stadium.SeatIntelligenceEngine;
 import com.sics.desktop.controller.MainController;
 import com.sics.desktop.model.DataSourceMode;
 import com.sics.desktop.model.LightingMode;
@@ -13,6 +14,8 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -34,6 +37,7 @@ public final class HudOverlayView extends BorderPane {
     private final MainController controller;
     private final Label statusBadge = new Label("Offline Demo");
     private final ComboBox<MatchEvent> matchCombo = new ComboBox<>();
+    private final MenuButton smartPickBtn = new MenuButton("Smart Pick");
     private final Button standsToggleBtn = new Button("Stands & Prices");
     private final Button lightingButton = new Button("Daylight");
     private final Button connectionButton = new Button("Database");
@@ -45,6 +49,7 @@ public final class HudOverlayView extends BorderPane {
     private final Label seatTitleLabel = new Label("Sylhet International Cricket Stadium");
     private final Label seatSubLabel = new Label("Click any stand or seat to zoom into block view");
     private final Label priceBadgeLabel = new Label("৳ 200 – 2,000");
+    private final Button ballSimButton = new Button("6-Hit Sim");
     private final Button preview3dButton = new Button("3D Sightline");
     private final Button backToBlockButton = new Button("Back to Block");
     private final Button backOverviewButton = new Button("Overview");
@@ -99,13 +104,22 @@ public final class HudOverlayView extends BorderPane {
             }
         });
 
+        MenuItem bestAll = new MenuItem("Best Overall Sightline");
+        bestAll.setOnAction(e -> { setDrawerOpen(false); controller.recommendAndFocusBestSeat(0); });
+        MenuItem bestMid = new MenuItem("Best Value  (≤ ৳ 600)");
+        bestMid.setOnAction(e -> { setDrawerOpen(false); controller.recommendAndFocusBestSeat(600); });
+        MenuItem bestBudget = new MenuItem("Budget Best  (≤ ৳ 300)");
+        bestBudget.setOnAction(e -> { setDrawerOpen(false); controller.recommendAndFocusBestSeat(300); });
+        smartPickBtn.getItems().setAll(bestAll, bestMid, bestBudget);
+        smartPickBtn.getStyleClass().add("sics-smart-btn");
+
         standsToggleBtn.getStyleClass().add("sics-accent-ghost-btn");
         standsToggleBtn.setOnAction(e -> setDrawerOpen(!drawerOpen));
 
         lightingButton.getStyleClass().add("sics-ghost-btn");
         lightingButton.setOnAction(e -> controller.toggleLightingMode());
 
-        HBox rightBox = new HBox(8, matchCombo, standsToggleBtn, lightingButton);
+        HBox rightBox = new HBox(8, matchCombo, smartPickBtn, standsToggleBtn, lightingButton);
         rightBox.setAlignment(Pos.CENTER_RIGHT);
 
         Region spacer = new Region();
@@ -151,6 +165,9 @@ public final class HudOverlayView extends BorderPane {
         Region divider2 = new Region();
         divider2.getStyleClass().add("sics-divider");
 
+        ballSimButton.getStyleClass().add("sics-smart-btn");
+        ballSimButton.setOnAction(e -> controller.toggleBallSim());
+
         preview3dButton.getStyleClass().add("sics-ghost-btn");
         preview3dButton.setOnAction(e -> controller.previewSelectedSeatIn3D());
 
@@ -165,7 +182,7 @@ public final class HudOverlayView extends BorderPane {
 
         bottomDock.getChildren().addAll(
                 seatText, divider1, priceBadgeLabel, divider2,
-                preview3dButton, backToBlockButton, backOverviewButton, bookButton);
+                ballSimButton, preview3dButton, backToBlockButton, backOverviewButton, bookButton);
         bottomDock.setAlignment(Pos.CENTER);
         bottomDock.getStyleClass().add("sics-bottom-dock");
 
@@ -227,6 +244,13 @@ public final class HudOverlayView extends BorderPane {
         LightingMode lMode = controller.getModel().getLightingMode();
         lightingButton.setText(lMode == LightingMode.DAYLIGHT ? "Night Mode" : "Daylight");
 
+        boolean ballActive = controller.isBallSimActive();
+        ballSimButton.setText(ballActive ? "Stop 6-Hit Sim" : "6-Hit Sim");
+        ballSimButton.getStyleClass().remove("sics-smart-btn-active");
+        if (ballActive) {
+            ballSimButton.getStyleClass().add("sics-smart-btn-active");
+        }
+
         Seat active = controller.getModel().getSelectedSeat();
         Seat hovered = controller.getModel().getHoveredSeat();
         Seat shown = active != null ? active : hovered;
@@ -245,7 +269,7 @@ public final class HudOverlayView extends BorderPane {
             seatTitleLabel.setText(inBlock ? "Block Selection" : "Stadium Overview");
             seatSubLabel.setText(inBlock
                     ? "Hover or click a seat to select  ·  Click again for 3D sightline"
-                    : "Click any stand or seat to zoom into block view");
+                    : "Click any stand to zoom into block view  ·  Or try Smart Pick");
             priceBadgeLabel.setText("৳ 200 – 2,000");
             bookButton.setDisable(true);
             bookButton.setText("Reserve Seat");
@@ -253,9 +277,11 @@ public final class HudOverlayView extends BorderPane {
         }
 
         String availability = shown.getStatus() == SeatStatus.BOOKED ? "Booked" : "Available";
+        SeatIntelligenceEngine.SeatReport report = controller.analyzeSeat(shown);
+        String intelText = report != null ? ("  ·  " + report.compactSummary()) : "";
         seatTitleLabel.setText(shown.getStandName());
         seatSubLabel.setText("Block " + shown.getBlockLabel() + "  ·  Row " + shown.getRowLabel()
-                + "  ·  Seat " + shown.getSeatNumber() + "  ·  " + availability);
+                + "  ·  Seat " + shown.getSeatNumber() + "  ·  " + availability + intelText);
         priceBadgeLabel.setText("৳ " + String.format("%,d", shown.getPriceBdt()));
 
         boolean canBook = active != null && active.getStatus() == SeatStatus.AVAILABLE;

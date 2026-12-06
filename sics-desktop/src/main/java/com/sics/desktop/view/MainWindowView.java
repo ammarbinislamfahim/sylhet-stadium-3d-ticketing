@@ -44,6 +44,7 @@ public final class MainWindowView extends StackPane {
 
         this.frameTimer = new AnimationTimer() {
             private double ledAccum;
+            private double ballSimSec;
 
             @Override
             public void handle(long now) {
@@ -53,6 +54,13 @@ public final class MainWindowView extends StackPane {
                 }
                 double dt = Math.min(0.1, (now - lastNanos) / 1_000_000_000.0);
                 lastNanos = now;
+                if (controller.isBallSimActive()) {
+                    ballSimSec += dt;
+                    stadium3DView.stepBallSimulation(ballSimSec, true);
+                } else {
+                    stadium3DView.stepBallSimulation(0.0, false);
+                }
+
                 if (controller.getCameraRig().step(dt)) {
                     stadium3DView.syncCamera();
                     hudOverlayView.refreshSelection();

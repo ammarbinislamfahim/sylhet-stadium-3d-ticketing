@@ -4,6 +4,7 @@ import com.sics.core.model.MatchEvent;
 import com.sics.core.model.Seat;
 import com.sics.core.model.StandSection;
 import com.sics.core.stadium.CameraMode;
+import com.sics.core.stadium.SeatIntelligenceEngine;
 import com.sics.desktop.model.DataSourceMode;
 import com.sics.desktop.model.DesktopSessionModel;
 import com.sics.desktop.model.LightingMode;
@@ -26,6 +27,7 @@ public final class MainController {
     private Runnable onDataChanged = () -> {};
     private Runnable onSelectionChanged = () -> {};
     private Runnable onLightingChanged = () -> {};
+    private boolean ballSimActive;
 
     public MainController(DesktopSessionModel model, CameraRigController cameraRig, Consumer<Runnable> uiDispatcher) {
         this.model = model;
@@ -145,6 +147,41 @@ public final class MainController {
                 : LightingMode.DAYLIGHT;
         model.setLightingMode(next);
         onLightingChanged.run();
+    }
+
+    public boolean isBallSimActive() {
+        return ballSimActive;
+    }
+
+    public void toggleBallSim() {
+        this.ballSimActive = !this.ballSimActive;
+        onSelectionChanged.run();
+    }
+
+    public SeatIntelligenceEngine.SeatReport analyzeSeat(Seat seat) {
+        if (seat == null) return null;
+        return SeatIntelligenceEngine.analyzeSeat(seat, model.getLightingMode() == LightingMode.DAYLIGHT);
+    }
+
+    /** Recommends and focuses the Pareto-optimal available seat within maxBudgetBdt (<= 0 for unrestricted). */
+    public SeatIntelligenceEngine.SeatReport recommendAndFocusBestSeat(int maxBudgetBdt) {
+        boolean isDay = model.getLightingMode() == LightingMode.DAYLIGHT;
+        List<SeatIntelligenceEngine.SeatReport> ranked =
+                SeatIntelligenceEngine.recommendBestValueSeats(model.getSeats(), maxBudgetBdt, isDay, 1);
+        if (ranked.isEmpty()) {
+            return null;
+        }
+        SeatIntelligenceEngine.SeatReport top = ranked.get(0);
+        Seat best = top.getSeat();
+        model.setActiveStandFilter(best.getStandCode());
+        model.setSelectedSeat(best);
+        if (cameraRig.getMode() == CameraMode.SEAT_FIRST_PERSON) {
+            cameraRig.flyToSeat(best);
+        } else {
+            cameraRig.flyToBlock(best);
+        }
+        onSelectionChanged.run();
+        return top;
     }
 
     public DesktopSessionModel getModel() { return model; }
