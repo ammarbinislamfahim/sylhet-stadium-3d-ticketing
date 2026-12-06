@@ -17,6 +17,20 @@ public final class SplineCameraMath {
         return new CameraPose(camX, camY, camZ, yawDeg, pitchDeg);
     }
 
+    /**
+     * Medium-range elevated vantage ~22m in front of and ~12m above the target block/seat
+     * so all rows and seats in the block remain clearly visible and easy to pick.
+     */
+    public static CameraPose blockSelectPose(double seatX, double seatY, double seatZ) {
+        double dist = Math.max(1.0, Math.hypot(seatX, seatZ));
+        double nx = -seatX / dist;
+        double nz = -seatZ / dist;
+        double camX = seatX + nx * 24.0;
+        double camY = seatY + 13.5;
+        double camZ = seatZ + nz * 24.0;
+        return lookAt(camX, camY, camZ, seatX, seatY + 0.5, seatZ);
+    }
+
     public static CameraPose rowPreviewPose(double seatX, double seatY, double seatZ) {
         double dist = Math.max(1.0, Math.hypot(seatX, seatZ));
         double nx = -seatX / dist; // unit vector pointing inward toward pitch center

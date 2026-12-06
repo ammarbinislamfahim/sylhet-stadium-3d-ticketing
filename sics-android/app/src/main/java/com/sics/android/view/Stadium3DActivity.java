@@ -24,6 +24,7 @@ public final class Stadium3DActivity extends AppCompatActivity {
     private StadiumGLSurfaceView glView;
     private TextView txtSeatInfo;
     private TextView txtSeatPrice;
+    private Button btnPreview3D;
     private Button btnBook;
     private Button btnToggleNight;
 
@@ -35,6 +36,7 @@ public final class Stadium3DActivity extends AppCompatActivity {
         glView = findViewById(R.id.glStadiumView);
         txtSeatInfo = findViewById(R.id.txtSeatInfo);
         txtSeatPrice = findViewById(R.id.txtSeatPrice);
+        btnPreview3D = findViewById(R.id.btnPreview3D);
         btnBook = findViewById(R.id.btnBookSeat);
         btnToggleNight = findViewById(R.id.btnToggleNight);
         Button btnBack = findViewById(R.id.btnBackOverview);
@@ -44,12 +46,24 @@ public final class Stadium3DActivity extends AppCompatActivity {
         renderer.updateSeats(controller.getModel().getSeats(), controller.getModel().getSelectedSeat());
 
         if (controller.getModel().getSelectedSeat() != null) {
-            renderer.flyToSeat(controller.getModel().getSelectedSeat());
+            renderer.flyToBlock(controller.getModel().getSelectedSeat());
         }
 
         glView.setSeatPickedListener(seat -> {
+            com.sics.core.stadium.CameraMode mode = renderer.getCameraMode();
+            Seat prev = controller.getModel().getSelectedSeat();
             controller.getModel().setSelectedSeat(seat);
-            renderer.flyToSeat(seat);
+            if (mode == com.sics.core.stadium.CameraMode.OVERVIEW || mode == com.sics.core.stadium.CameraMode.FLY_TO_OVERVIEW) {
+                renderer.flyToBlock(seat);
+            } else if (mode == com.sics.core.stadium.CameraMode.BLOCK_SELECT || mode == com.sics.core.stadium.CameraMode.FLY_TO_BLOCK) {
+                if (prev != null && prev.getId() == seat.getId()) {
+                    renderer.flyToSeat(seat);
+                } else {
+                    renderer.selectSeatInBlock(seat);
+                }
+            } else {
+                renderer.flyToSeat(seat);
+            }
             refreshBottomSheet();
         });
 
@@ -65,6 +79,13 @@ public final class Stadium3DActivity extends AppCompatActivity {
             controller.getModel().setNightFloodlights(next);
             renderer.setNightMode(next);
             btnToggleNight.setText(next ? "Daylight" : "Night Floodlights");
+        });
+
+        btnPreview3D.setOnClickListener(v -> {
+            Seat s = controller.getModel().getSelectedSeat();
+            if (s != null) {
+                renderer.flyToSeat(s);
+            }
         });
 
         btnBook.setOnClickListener(v -> openBookingDialog());
@@ -86,8 +107,9 @@ public final class Stadium3DActivity extends AppCompatActivity {
     private void refreshBottomSheet() {
         Seat s = controller.getModel().getSelectedSeat();
         if (s == null) {
-            txtSeatInfo.setText("Tap any seat in 3D to fly into its sightline & see price");
+            txtSeatInfo.setText("Tap any seat in 3D to zoom to block & inspect price");
             txtSeatPrice.setText("৳200 – ৳2,000");
+            btnPreview3D.setEnabled(false);
             btnBook.setEnabled(false);
             btnBook.setText("Select a Seat");
             return;
@@ -95,6 +117,7 @@ public final class Stadium3DActivity extends AppCompatActivity {
         String tag = s.getStatus() == SeatStatus.BOOKED ? " [BOOKED]" : " [AVAILABLE]";
         txtSeatInfo.setText(s.summaryLabel() + tag);
         txtSeatPrice.setText(s.formatPriceBdt());
+        btnPreview3D.setEnabled(true);
         btnBook.setEnabled(s.getStatus() == SeatStatus.AVAILABLE);
         btnBook.setText(s.getStatus() == SeatStatus.AVAILABLE
                 ? "Book Seat (" + s.formatPriceBdt() + ")"

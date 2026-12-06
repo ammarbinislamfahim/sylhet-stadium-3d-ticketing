@@ -82,15 +82,34 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnBookSeat"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="46dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/sics_amber"
-            android:enabled="false"
-            android:text="Select a Seat"
-            android:textColor="#111827"
-            android:textStyle="bold" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPreview3D"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:backgroundTint="#22FFFFFF"
+                android:enabled="false"
+                android:text="3D Seat View"
+                android:textColor="@color/sics_text_primary"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnBookSeat"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/sics_amber"
+                android:enabled="false"
+                android:text="Select Seat"
+                android:textColor="#111827"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -48,10 +48,11 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
     private static final int FLOATS_PER_VERTEX = 6;
     private static final int STRIDE_BYTES = FLOATS_PER_VERTEX * 4;
-    private static final double FLY_ROW_DURATION = 1.25;
-    private static final double ROW_HOLD_DURATION = 0.45;
-    private static final double TURN_PITCH_DURATION = 0.95;
-    private static final double FLY_OVERVIEW_DURATION = 1.45;
+    private static final double FLY_BLOCK_DURATION = 1.15;
+    private static final double FLY_ROW_DURATION = 1.05;
+    private static final double ROW_HOLD_DURATION = 0.40;
+    private static final double TURN_PITCH_DURATION = 0.90;
+    private static final double FLY_OVERVIEW_DURATION = 1.35;
 
     public interface CameraStateListener {
         void onCameraModeChanged(CameraMode mode);
@@ -79,10 +80,12 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
     private CameraMode cameraMode = CameraMode.OVERVIEW;
     private CameraPose startPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
+    private CameraPose blockPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
     private CameraPose rowPreviewPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
     private CameraPose seatedPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
     private CameraPose targetPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
     private CameraPose currentPose = SylhetStadiumBlueprint.OVERVIEW_POSE;
+    private Seat anchorSeat;
     private double flyElapsed = 0.0;
     private long lastTimeNs = 0L;
     private double overviewYawDeg = 0.0;
@@ -105,11 +108,43 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         rebuildSeatMesh();
     }
 
-    public synchronized void flyToSeat(Seat seat) {
+    public synchronized CameraMode getCameraMode() {
+        return cameraMode;
+    }
+
+    public synchronized void flyToBlock(Seat seat) {
         this.selectedSeat = seat;
+        this.anchorSeat = seat;
         rebuildSeatMesh();
         if (seat != null) {
             this.startPose = currentPose;
+            this.blockPose = SplineCameraMath.blockSelectPose(seat.getPosX(), seat.getPosY(), seat.getPosZ());
+            this.targetPose = this.blockPose;
+            this.flyElapsed = 0.0;
+            this.cameraMode = CameraMode.FLY_TO_BLOCK;
+            notifyMode();
+        }
+    }
+
+    public synchronized void backToBlock() {
+        if (anchorSeat == null) {
+            flyToOverview();
+            return;
+        }
+        this.startPose = currentPose;
+        this.targetPose = this.blockPose;
+        this.flyElapsed = 0.0;
+        this.cameraMode = CameraMode.FLY_TO_BLOCK;
+        notifyMode();
+    }
+
+    public synchronized void flyToSeat(Seat seat) {
+        this.selectedSeat = seat;
+        this.anchorSeat = seat;
+        rebuildSeatMesh();
+        if (seat != null) {
+            this.startPose = currentPose;
+            this.blockPose = SplineCameraMath.blockSelectPose(seat.getPosX(), seat.getPosY(), seat.getPosZ());
             this.rowPreviewPose = SplineCameraMath.rowPreviewPose(seat.getPosX(), seat.getPosY(), seat.getPosZ());
             this.seatedPose = SplineCameraMath.seatFirstPersonPose(seat.getPosX(), seat.getPosY(), seat.getPosZ());
             this.targetPose = this.rowPreviewPose;
@@ -117,6 +152,12 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
             this.cameraMode = CameraMode.FLY_TO_ROW;
             notifyMode();
         }
+    }
+
+    public synchronized void selectSeatInBlock(Seat seat) {
+        this.selectedSeat = seat;
+        this.anchorSeat = seat;
+        rebuildSeatMesh();
     }
 
     public synchronized void flyToOverview() {
@@ -132,6 +173,10 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
             overviewYawDeg = SplineCameraMath.normalizeAngleDeg(overviewYawDeg + dx * 0.3f);
             overviewPitchDeg = SplineCameraMath.clamp(overviewPitchDeg - dy * 0.2f, -78.0, -18.0);
             currentPose = computeOverviewPose();
+        } else if (cameraMode == CameraMode.BLOCK_SELECT) {
+            double yaw = SplineCameraMath.normalizeAngleDeg(currentPose.getYawDeg() - dx * 0.22f);
+            double pitch = SplineCameraMath.clamp(currentPose.getPitchDeg() + dy * 0.18f, -55.0, 15.0);
+            currentPose = new CameraPose(currentPose.getX(), currentPose.getY(), currentPose.getZ(), yaw, pitch);
         } else if (cameraMode == CameraMode.SEAT_FIRST_PERSON) {
             double yaw = SplineCameraMath.normalizeAngleDeg(currentPose.getYawDeg() - dx * 0.25f);
             double pitch = SplineCameraMath.clamp(currentPose.getPitchDeg() + dy * 0.2f, -25.0, 40.0);
@@ -210,7 +255,15 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         CameraPose poseSnapshot;
         boolean nightSnapshot;
         synchronized (this) {
-            if (cameraMode == CameraMode.FLY_TO_ROW) {
+            if (cameraMode == CameraMode.FLY_TO_BLOCK) {
+                flyElapsed += dt;
+                double t = Math.min(1.0, flyElapsed / FLY_BLOCK_DURATION);
+                currentPose = SplineCameraMath.interpolateFlyThrough(startPose, targetPose, t);
+                if (t >= 1.0) {
+                    cameraMode = CameraMode.BLOCK_SELECT;
+                    notifyMode();
+                }
+            } else if (cameraMode == CameraMode.FLY_TO_ROW) {
                 flyElapsed += dt;
                 if (flyElapsed < FLY_ROW_DURATION) {
                     currentPose = SplineCameraMath.interpolateFlyThrough(startPose, rowPreviewPose, flyElapsed / FLY_ROW_DURATION);

@@ -260,6 +260,8 @@ public final class Stadium3DView {
 
             if (controller.getCameraRig().getMode() == CameraMode.OVERVIEW) {
                 controller.getCameraRig().orbitOverview(dx * 0.35, -dy * 0.25);
+            } else if (controller.getCameraRig().getMode() == CameraMode.BLOCK_SELECT) {
+                controller.getCameraRig().panBlockSelect(-dx * 0.22, dy * 0.18);
             } else if (controller.getCameraRig().getMode() == CameraMode.SEAT_FIRST_PERSON) {
                 controller.getCameraRig().panFirstPerson(-dx * 0.25, dy * 0.22);
             }
@@ -282,7 +284,7 @@ public final class Stadium3DView {
             if (dragging) return;
             Seat seat = extractSeat(e.getPickResult());
             if (seat != null) {
-                controller.selectSeat(seat);
+                controller.clickSeatIn3D(seat);
             }
         });
     }

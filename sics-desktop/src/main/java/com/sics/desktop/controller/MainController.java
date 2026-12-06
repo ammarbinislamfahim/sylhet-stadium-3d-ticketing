@@ -2,13 +2,14 @@ package com.sics.desktop.controller;
 
 import com.sics.core.model.MatchEvent;
 import com.sics.core.model.Seat;
-import com.sics.core.model.SeatStatus;
 import com.sics.core.model.StandSection;
+import com.sics.core.stadium.CameraMode;
 import com.sics.desktop.model.DataSourceMode;
 import com.sics.desktop.model.DesktopSessionModel;
 import com.sics.desktop.model.LightingMode;
 import com.sics.server.db.DatabaseConfig;
 
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -67,14 +68,14 @@ public final class MainController {
     public void focusStand(StandSection stand) {
         model.setActiveStandFilter(stand == null ? null : stand.getCode());
         if (stand != null) {
-            Seat firstAvail = model.getSeats().stream()
-                    .filter(s -> s.getStandCode().equals(stand.getCode()) && s.getStatus() == SeatStatus.AVAILABLE)
-                    .findFirst()
-                    .orElse(model.getSeats().stream()
-                            .filter(s -> s.getStandCode().equals(stand.getCode()))
-                            .findFirst().orElse(null));
-            if (firstAvail != null) {
-                selectSeat(firstAvail);
+            List<Seat> standSeats = model.getSeats().stream()
+                    .filter(s -> s.getStandCode().equals(stand.getCode()))
+                    .toList();
+            if (!standSeats.isEmpty()) {
+                Seat centerSeat = standSeats.get(standSeats.size() / 2);
+                model.setSelectedSeat(null);
+                cameraRig.flyToBlock(centerSeat);
+                onSelectionChanged.run();
                 return;
             }
         }
@@ -83,6 +84,44 @@ public final class MainController {
 
     public void hoverSeat(Seat seat) {
         model.setHoveredSeat(seat);
+        onSelectionChanged.run();
+    }
+
+    /**
+     * From OVERVIEW: clicking a seat smoothly flies into BLOCK_SELECT (comfortable distance to pick any seat).
+     * From BLOCK_SELECT: clicking a seat selects & highlights it; clicking the same seat again (or "3D View")
+     * flies into the video's first-person seat sightline.
+     */
+    public void clickSeatIn3D(Seat seat) {
+        if (seat == null) return;
+        CameraMode mode = cameraRig.getMode();
+        if (mode == CameraMode.OVERVIEW || mode == CameraMode.FLY_TO_OVERVIEW) {
+            model.setSelectedSeat(seat);
+            model.setActiveStandFilter(seat.getStandCode());
+            cameraRig.flyToBlock(seat);
+        } else if (mode == CameraMode.BLOCK_SELECT || mode == CameraMode.FLY_TO_BLOCK) {
+            Seat previous = model.getSelectedSeat();
+            model.setSelectedSeat(seat);
+            if (previous != null && previous.getId() == seat.getId()) {
+                cameraRig.flyToSeat(seat);
+            }
+        } else {
+            model.setSelectedSeat(seat);
+            cameraRig.flyToSeat(seat);
+        }
+        onSelectionChanged.run();
+    }
+
+    public void previewSelectedSeatIn3D() {
+        Seat seat = model.getSelectedSeat();
+        if (seat != null) {
+            cameraRig.flyToSeat(seat);
+            onSelectionChanged.run();
+        }
+    }
+
+    public void backToBlockSelection() {
+        cameraRig.backToBlockSelect();
         onSelectionChanged.run();
     }
 
