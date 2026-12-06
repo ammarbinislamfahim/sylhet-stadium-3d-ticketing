@@ -1,0 +1,25 @@
+# Maven
+target/
+**/target/
+*.jar
+!**/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Android / Gradle
+sics-android/.gradle/
+sics-android/app/build/
+sics-android/build/
+sics-android/local.properties
+
+# Local secrets & runtime logs
+config/db.properties
+.playwright-mcp/
+*.log
+hs_err_pid*
