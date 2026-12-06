@@ -9,6 +9,7 @@ import com.sics.core.model.SeatStatus;
 import com.sics.core.model.StandCategory;
 import com.sics.core.stadium.CameraMode;
 import com.sics.core.stadium.CameraPose;
+import com.sics.core.stadium.CricketBallPhysics;
 import com.sics.core.stadium.SplineCameraMath;
 import com.sics.core.stadium.StandGeometrySpec;
 import com.sics.core.stadium.SylhetStadiumBlueprint;
@@ -71,10 +72,15 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
     private int staticVertexCount;
     private volatile FloatBuffer seatBuffer;
     private volatile int seatVertexCount;
+    private final FloatBuffer ballBuffer = ByteBuffer.allocateDirect(8 * 30 * FLOATS_PER_VERTEX * 4)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer();
+    private final List<Float> ballScratch = new ArrayList<>(8 * 30 * FLOATS_PER_VERTEX);
 
     private List<Seat> seats = new ArrayList<>();
     private Seat selectedSeat;
     private boolean nightMode = true;
+    private volatile boolean ballSimActive = false;
+    private double ballSimElapsed = 0.0;
     private int viewportWidth = 1;
     private int viewportHeight = 1;
 
@@ -100,6 +106,13 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
     public synchronized void setNightMode(boolean nightMode) {
         this.nightMode = nightMode;
+    }
+
+    public synchronized void setBallSimActive(boolean active) {
+        this.ballSimActive = active;
+        if (active) {
+            this.ballSimElapsed = 0.0;
+        }
     }
 
     public synchronized void updateSeats(List<Seat> newSeats, Seat selected) {
@@ -195,7 +208,7 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
         float[] world = new float[4];
         float[] clip = new float[4];
         Seat best = null;
-        float bestDistSq = 56f * 56f;
+        float bestDistSq = 76f * 76f;
 
         for (Seat s : seats) {
             world[0] = (float) s.getPosX();
@@ -322,6 +335,27 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
 
         drawBuffer(staticBuffer, staticVertexCount);
         drawBuffer(seatBuffer, seatVertexCount);
+
+        if (ballSimActive) {
+            ballSimElapsed += dt;
+            double bx = selectedSeat != null ? selectedSeat.getPosX() : 22.0;
+            double bz = selectedSeat != null ? selectedSeat.getPosZ() : 78.0;
+            ballScratch.clear();
+            for (int i = 0; i < 8; i++) {
+                double[] p = CricketBallPhysics.sampleBallPosition(Math.max(0.0, ballSimElapsed - i * 0.06), bx, bz);
+                float sz = (i == 0) ? 0.65f : Math.max(0.20f, 0.45f - i * 0.04f);
+                float r = (i == 0) ? 0.90f : 0.22f;
+                float gCol = (i == 0) ? 0.18f : 0.74f;
+                float bCol = (i == 0) ? 0.18f : 0.98f;
+                addBox(ballScratch, (float) p[0], (float) p[1], (float) p[2], sz, sz, sz, r, gCol, bCol);
+            }
+            ballBuffer.clear();
+            for (int i = 0; i < ballScratch.size(); i++) {
+                ballBuffer.put(ballScratch.get(i));
+            }
+            ballBuffer.position(0);
+            drawBuffer(ballBuffer, ballScratch.size() / FLOATS_PER_VERTEX);
+        }
     }
 
     private void drawBuffer(FloatBuffer buffer, int count) {
@@ -449,6 +483,22 @@ public final class StadiumGLRenderer implements GLSurfaceView.Renderer {
             addBox(v, x, yb + h * 0.5f, z, 2.2f, h, 2.2f, 0.64f, 0.68f, 0.72f);
             addBox(v, x, yb + h + 1.6f, z, 9.6f, 6.0f, 1.8f, 0.98f, 0.96f, 0.88f);
         }
+
+        // Exterior ContextBD Master-Plan: Loop Road, North Courtyard, NE Retention Lake, and SW Outer Practice Ground (Ground 2)
+        for (int i = 0; i < segs; i++) {
+            double a0 = 2.0 * Math.PI * i / segs;
+            double a1 = 2.0 * Math.PI * (i + 1) / segs;
+            float rxIn = 107f, rzIn = 113f, rxOut = 118f, rzOut = 124f;
+            addQuad(v,
+                    (float) (rxIn * Math.cos(a0)), 0.04f, (float) (rzIn * Math.sin(a0)),
+                    (float) (rxOut * Math.cos(a0)), 0.04f, (float) (rzOut * Math.sin(a0)),
+                    (float) (rxOut * Math.cos(a1)), 0.04f, (float) (rzOut * Math.sin(a1)),
+                    (float) (rxIn * Math.cos(a1)), 0.04f, (float) (rzIn * Math.sin(a1)),
+                    0.11f, 0.13f, 0.17f);
+        }
+        addBox(v, 0, 0.05f, -110f, 90f, 0.05f, 24f, 0.18f, 0.21f, 0.26f); // North Main Gate Plaza
+        addBox(v, 162f, 0.04f, -78f, 68f, 0.04f, 42f, 0.08f, 0.20f, 0.31f); // NE Lakatura Retention Lake
+        addBox(v, -92f, 0.04f, 178f, 82f, 0.05f, 60f, 0.13f, 0.32f, 0.16f); // SW Outer Practice Ground (Ground 2)
 
         staticVertexCount = v.size() / FLOATS_PER_VERTEX;
         staticBuffer = toFloatBuffer(v);

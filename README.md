@@ -4,10 +4,10 @@ Interactive 3D stadium seat-sightline and ticketing platform for **Sylhet Intern
 
 ## Modules & MVC Architecture
 
-- **`sics-core`** (Java 17 bytecode, zero runtime dependencies): Shared MVC **Model** (`MatchEvent`, `StandSection`, `Seat`, `Booking`), SICS architectural layout (`SylhetStadiumBlueprint`, `SeatCoordinateGenerator` generating ~1,894 interactive seats across all 7 stands), `SplineCameraMath`, `TicketingRepository`, and `MinimalJson`.
+- **`sics-core`** (Java 17 bytecode, zero runtime dependencies): Shared MVC **Model** (`MatchEvent`, `StandSection`, `Seat`, `Booking`), SICS architectural layout (`SylhetStadiumBlueprint`, `StandGeometrySpec`, `SeatCoordinateGenerator` across all 7 stands / 10 sections), `SplineCameraMath`, `SeatIntelligenceEngine` (sightline angle, roof/sail shade & Pareto Smart Pick recommender), `CricketBallPhysics` (3D 6-hit delivery & flight kinematics), `TicketingRepository`, and `MinimalJson`.
 - **`sics-server`** (`mysql-connector-j:8.4.0` + `HttpServer`): MySQL **JDBC DAO** (`JdbcTicketingRepository` with `SELECT ... FOR UPDATE` concurrency safety, `SchemaBootstrapper`) and REST JSON bridge (`/api/matches`, `/api/stands`, `/api/seats`, `/api/bookings`).
-- **`sics-desktop`** (JavaFX 21.0.5 3D + MVC): Interactive 3D SICS viewport (`Grand Stand` 11-gable red roof, `Media Center` trapezoidal portal, 2-tier `Eastern Gallery` with 16 conical tensile roofs, `Green Gallery` terraced hillock, `Western Gallery` + Giant LED Screen, 4 corner floodlight towers), smooth overview -> fly-through -> 360° first-person seat view, live **selected-seat BDT price (`৳`)** HUD, and Direct MySQL JDBC / Server Sync / Offline Demo modes.
-- **`sics-android`** (Native Android Java + OpenGL ES 2.0 + Material UI): Real Android Gradle application (`MainActivity` + `Stadium3DActivity` + `StadiumGLRenderer`) sharing `sics-core`, displaying stand BDT prices, 3D stadium sightlines, seat tap picking, and live booking via `sics-server`.
+- **`sics-desktop`** (JavaFX 21.0.5 3D + MVC): Smooth-shaded low-GPU SICS 3D arena (<= 6 batched seat meshes with zero Z-fighting), ContextBD master-plan loop roads, arrival plazas, NE retention lake & SW Outer Practice Ground (`Ground 2`), **Smart Pick** value recommender, live **6-Hit Sim** 3D trajectory preview, live **selected-seat BDT price (`৳`) & sightline telemetry**, and Direct MySQL JDBC / Server Sync / Offline Demo modes.
+- **`sics-android`** (Native Android Java + OpenGL ES 2.0 + Material UI): Real Android Gradle application (`MainActivity` + `Stadium3DActivity` + `StadiumGLRenderer`) sharing `sics-core`, featuring stand BDT prices, OpenGL 3D stadium + exterior master-plan layout, tap seat picking, **Smart Pick** recommender, live **6-Hit Sim** 3D ball physics, and live booking via `sics-server`.
 
 ## Quick Start
 
@@ -40,7 +40,17 @@ mvn -pl sics-desktop javafx:run
 Open `sics-android/` in Android Studio (or run `gradle -p sics-android assembleDebug` with Android SDK installed). Set the server URL to `http://10.0.2.2:8080` on the Android Emulator or your PC's LAN IP (`http://192.168.x.x:8080`) on a physical phone.
 
 ### 6. Publish Downloadable Releases on GitHub (Linux, Windows, macOS, Android `.apk`)
-Push this repository to GitHub and either trigger **Actions → Build and Release SICS Multi-Platform Downloads → Run workflow** or push a tag (`git tag v1.0.0 && git push origin v1.0.0`) to generate downloadable `.tar.gz` (Linux), `.zip` (Windows), `.dmg` (macOS), `.apk` (Android), and `SICS-Server-MySQL-JDBC` bundles in **GitHub Releases**.
+Create an empty repository on GitHub, add it as `origin`, and push `main`:
+```bash
+git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
+git push -u origin main
+```
+Pushing to `main` (or pushing a version tag `git tag v1.0.0 && git push origin v1.0.0`) automatically triggers `.github/workflows/release.yml` to build and publish **GitHub Releases** containing:
+- `SICS-3D-Ticketing-linux-x64.tar.gz` (Linux desktop bundle)
+- `SICS-3D-Ticketing-windows-x64.zip` (Windows desktop bundle)
+- `SICS-3D-Ticketing-macos.dmg` (macOS desktop installer)
+- `SICS-3D-Ticketing-android.apk` (Native Android APK ready to install on phones)
+- `SICS-Server-MySQL-JDBC-*.tar.gz` + `schema.sql` / `seed.sql` (MySQL server backend & SQL setup)
 
 ## Documentation Index
 

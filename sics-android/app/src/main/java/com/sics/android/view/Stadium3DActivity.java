@@ -16,17 +16,21 @@ import com.sics.android.controller.MobileBookingController;
 import com.sics.core.model.Booking;
 import com.sics.core.model.Seat;
 import com.sics.core.model.SeatStatus;
+import com.sics.core.stadium.SeatIntelligenceEngine;
 
-/** Fullscreen 3D OpenGL ES activity showing SICS sightlines, live BDT seat price, and booking confirmation. */
+/** Fullscreen 3D OpenGL ES activity showcasing SICS sightlines, Smart Pick value engine, 6-Hit Sim, and booking. */
 public final class Stadium3DActivity extends AppCompatActivity {
 
     private final MobileBookingController controller = new MobileBookingController();
     private StadiumGLSurfaceView glView;
     private TextView txtSeatInfo;
+    private TextView txtSeatIntel;
     private TextView txtSeatPrice;
     private Button btnPreview3D;
     private Button btnBook;
     private Button btnToggleNight;
+    private Button btnBallSim;
+    private boolean ballSimActive;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,10 +39,13 @@ public final class Stadium3DActivity extends AppCompatActivity {
 
         glView = findViewById(R.id.glStadiumView);
         txtSeatInfo = findViewById(R.id.txtSeatInfo);
+        txtSeatIntel = findViewById(R.id.txtSeatIntel);
         txtSeatPrice = findViewById(R.id.txtSeatPrice);
         btnPreview3D = findViewById(R.id.btnPreview3D);
         btnBook = findViewById(R.id.btnBookSeat);
         btnToggleNight = findViewById(R.id.btnToggleNight);
+        btnBallSim = findViewById(R.id.btnBallSim);
+        Button btnSmartPick = findViewById(R.id.btnSmartPick);
         Button btnBack = findViewById(R.id.btnBackOverview);
 
         StadiumGLRenderer renderer = glView.getRenderer();
@@ -74,11 +81,35 @@ public final class Stadium3DActivity extends AppCompatActivity {
             refreshBottomSheet();
         });
 
+        btnToggleNight.setText(controller.getModel().isNightFloodlights() ? "Daylight" : "Night");
         btnToggleNight.setOnClickListener(v -> {
             boolean next = !controller.getModel().isNightFloodlights();
             controller.getModel().setNightFloodlights(next);
             renderer.setNightMode(next);
-            btnToggleNight.setText(next ? "Daylight" : "Night Floodlights");
+            btnToggleNight.setText(next ? "Daylight" : "Night");
+            refreshBottomSheet();
+        });
+
+        btnSmartPick.setOnClickListener(v -> {
+            final String[] labels = {"Best Sightline Overall", "Best Value  (≤ ৳ 600)", "Budget Best  (≤ ৳ 300)"};
+            final int[] budgets = {0, 600, 300};
+            new AlertDialog.Builder(this)
+                    .setTitle("Smart Seat Recommender")
+                    .setItems(labels, (d, which) -> {
+                        SeatIntelligenceEngine.SeatReport best = controller.pickBestValueSeat(budgets[which]);
+                        if (best != null) {
+                            renderer.flyToBlock(best.getSeat());
+                            refreshBottomSheet();
+                            Toast.makeText(this, "Picked: " + best.compactSummary(), Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .show();
+        });
+
+        btnBallSim.setOnClickListener(v -> {
+            ballSimActive = !ballSimActive;
+            renderer.setBallSimActive(ballSimActive);
+            btnBallSim.setText(ballSimActive ? "Stop Sim" : "6-Hit Sim");
         });
 
         btnPreview3D.setOnClickListener(v -> {
@@ -108,6 +139,7 @@ public final class Stadium3DActivity extends AppCompatActivity {
         Seat s = controller.getModel().getSelectedSeat();
         if (s == null) {
             txtSeatInfo.setText("Tap any seat in 3D to zoom to block & inspect price");
+            txtSeatIntel.setText("Or tap Smart Pick to auto-find optimal sightline value");
             txtSeatPrice.setText("৳200 – ৳2,000");
             btnPreview3D.setEnabled(false);
             btnBook.setEnabled(false);
@@ -116,6 +148,8 @@ public final class Stadium3DActivity extends AppCompatActivity {
         }
         String tag = s.getStatus() == SeatStatus.BOOKED ? " [BOOKED]" : " [AVAILABLE]";
         txtSeatInfo.setText(s.summaryLabel() + tag);
+        SeatIntelligenceEngine.SeatReport report = controller.analyzeSeat(s);
+        txtSeatIntel.setText(report != null ? report.compactSummary() : "");
         txtSeatPrice.setText(s.formatPriceBdt());
         btnPreview3D.setEnabled(true);
         btnBook.setEnabled(s.getStatus() == SeatStatus.AVAILABLE);
