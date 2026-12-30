@@ -93,6 +93,20 @@ public final class DesktopSessionModel {
         this.seats = new ArrayList<>(repository.listSeats(match.getId(), null));
     }
 
+    /** Fetches the active match's seats again. A chosen seat that is no longer free is let go. */
+    public void reloadSeats() {
+        if (activeMatch == null) return;
+        this.stands = new ArrayList<>(repository.listStands(activeMatch.getId()));
+        this.seats = new ArrayList<>(repository.listSeats(activeMatch.getId(), null));
+        this.hoveredSeat = null;
+        if (selectedSeat != null) {
+            long id = selectedSeat.getId();
+            this.selectedSeat = seats.stream()
+                    .filter(s -> s.getId() == id && s.getStatus() == SeatStatus.AVAILABLE)
+                    .findFirst().orElse(null);
+        }
+    }
+
     public Booking bookSelectedSeat(String customerName, String customerPhone) {
         if (activeMatch == null || selectedSeat == null) {
             throw new IllegalStateException("No seat selected");

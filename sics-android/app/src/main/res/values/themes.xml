@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Colours that change with the light are in Skin.java -->
     <style name="Theme.SicsTicketing" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/sics_green</item>
-        <item name="colorPrimaryVariant">@color/sics_green_dark</item>
-        <item name="colorSecondary">@color/sics_amber</item>
-        <item name="android:statusBarColor">@color/sics_surface</item>
-        <item name="android:windowBackground">@color/sics_surface</item>
+        <item name="colorPrimary">@color/sics_ink</item>
+        <item name="colorAccent">@color/sics_chosen</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/sics_ink</item>
     </style>
 </resources>

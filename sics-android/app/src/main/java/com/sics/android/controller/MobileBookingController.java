@@ -39,6 +39,49 @@ public final class MobileBookingController {
         return best;
     }
 
+    /** Best free seat of one stand, or null when it is sold out. */
+    public SeatIntelligenceEngine.SeatReport bestInStand(String standCode) {
+        List<SeatIntelligenceEngine.SeatReport> ranked = SeatIntelligenceEngine.recommendBestValueSeats(
+                model.seatsInStand(standCode), 0, !model.isNightFloodlights(), 1);
+        return ranked.isEmpty() ? null : ranked.get(0);
+    }
+
+    public static Seat middleOf(List<Seat> seats) {
+        double x = 0;
+        double y = 0;
+        double z = 0;
+        for (Seat s : seats) {
+            x += s.getPosX() / seats.size();
+            y += s.getPosY() / seats.size();
+            z += s.getPosZ() / seats.size();
+        }
+        Seat best = seats.get(0);
+        double nearest = Double.MAX_VALUE;
+        for (Seat s : seats) {
+            double d = Math.pow(s.getPosX() - x, 2) + Math.pow(s.getPosY() - y, 2) + Math.pow(s.getPosZ() - z, 2);
+            if (d < nearest) {
+                nearest = d;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    public void refreshSeats(Runnable onDone, java.util.function.Consumer<String> onFailed) {
+        executor.execute(() -> {
+            try {
+                model.refreshSeats();
+                mainHandler.post(onDone);
+            } catch (RuntimeException ex) {
+                mainHandler.post(() -> onFailed.accept("That seat was just taken, and the seats could not be loaded again."));
+            }
+        });
+    }
+
+    public void close() {
+        executor.shutdown();
+    }
+
     public void connect(String serverUrl, Runnable onDone) {
         executor.execute(() -> {
             model.connect(serverUrl);

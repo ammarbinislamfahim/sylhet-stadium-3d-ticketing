@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace 'com.sics.android'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.sics.android"
@@ -28,6 +28,7 @@ android {
     sourceSets {
         main {
             java.srcDirs += ['../../sics-core/src/main/java']
+            resources.srcDirs += ['../../sics-core/src/main/resources']
         }
     }
 }

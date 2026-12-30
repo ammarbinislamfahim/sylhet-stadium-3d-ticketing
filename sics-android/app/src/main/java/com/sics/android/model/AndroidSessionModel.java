@@ -19,7 +19,6 @@ public final class AndroidSessionModel {
     private static final AndroidSessionModel INSTANCE = new AndroidSessionModel();
 
     private String serverUrl = "http://10.0.2.2:8080";
-    private String statusText = "Offline Demo Mode";
     private boolean online = false;
     private boolean nightFloodlights = true;
 
@@ -46,11 +45,9 @@ public final class AndroidSessionModel {
             remote.checkHealth();
             this.repository = remote;
             this.online = true;
-            this.statusText = "Connected to Server (" + this.serverUrl + ")";
         } catch (Exception ex) {
             this.repository = InMemoryTicketingRepository.createDefault();
             this.online = false;
-            this.statusText = "Offline Demo (server unreachable)";
         }
         this.matches = new ArrayList<>(repository.listMatches());
         if (!matches.isEmpty()) {
@@ -83,22 +80,21 @@ public final class AndroidSessionModel {
         return booking;
     }
 
-    public synchronized Seat findFirstAvailableInStand(String standCode) {
-        for (Seat s : seats) {
-            if (s.getStandCode().equals(standCode) && s.getStatus() == SeatStatus.AVAILABLE) {
-                return s;
-            }
-        }
-        for (Seat s : seats) {
-            if (s.getStandCode().equals(standCode)) {
-                return s;
-            }
-        }
-        return null;
+    /** Loads seats again after somebody else changed them; nothing stays selected. */
+    public synchronized void refreshSeats() {
+        if (activeMatch == null) return;
+        this.stands = new ArrayList<>(repository.listStands(activeMatch.getId()));
+        this.seats = new ArrayList<>(repository.listSeats(activeMatch.getId(), null));
+        this.selectedSeat = null;
+    }
+
+    public synchronized List<Seat> seatsInStand(String standCode) {
+        List<Seat> found = new ArrayList<>();
+        for (Seat s : seats) if (s.getStandCode().equals(standCode)) found.add(s);
+        return found;
     }
 
     public synchronized String getServerUrl() { return serverUrl; }
-    public synchronized String getStatusText() { return statusText; }
     public synchronized boolean isOnline() { return online; }
     public synchronized boolean isNightFloodlights() { return nightFloodlights; }
     public synchronized void setNightFloodlights(boolean nightFloodlights) { this.nightFloodlights = nightFloodlights; }
