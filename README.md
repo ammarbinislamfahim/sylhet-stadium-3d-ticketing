@@ -78,3 +78,7 @@ Pushing to `main` (or pushing a version tag `git tag v1.0.0 && git push origin v
 4. [04 — Sylhet International Cricket Stadium Data & Spec](docs/04-sylhet-stadium-data.md)
 5. [Design Spec](docs/superpowers/specs/2026-12-06-sylhet-stadium-ticketing-design.md)
 6. [Implementation Plan](docs/superpowers/plans/2026-12-06-sylhet-stadium-ticketing.md)
+
+## License
+
+[MIT](LICENSE). The libraries it uses keep their own licences.
