@@ -1,6 +1,6 @@
 package com.sics.desktop;
 
-import com.sics.desktop.controller.CameraRigController;
+import com.sics.core.stadium.StadiumCamera;
 import com.sics.desktop.controller.MainController;
 import com.sics.desktop.model.DataSourceMode;
 import com.sics.desktop.model.DesktopSessionModel;
@@ -19,13 +19,20 @@ public final class DesktopApp extends Application {
 
     @Override
     public void start(Stage stage) {
+        for (String font : new String[]{"sics_board", "sics_label", "sics_text", "sics_text_bold"}) {
+            try (var in = DesktopApp.class.getResourceAsStream("/fonts/" + font + ".ttf")) {
+                if (in != null) javafx.scene.text.Font.loadFont(in, 14);
+            } catch (java.io.IOException ignored) {
+                // The system font stands in; nothing depends on this one being there
+            }
+        }
         DatabaseConfig config = DatabaseConfig.loadDefault();
         DesktopSessionModel model = new DesktopSessionModel();
-        CameraRigController cameraRig = new CameraRigController();
-        this.controller = new MainController(model, cameraRig, Platform::runLater);
+        StadiumCamera camera = new StadiumCamera();
+        this.controller = new MainController(model, camera, Platform::runLater);
         this.rootView = new MainWindowView(controller, config);
 
-        Scene scene = new Scene(rootView, 1280, 780);
+        Scene scene = new Scene(rootView, 1280, 800);
         var cssUrl = DesktopApp.class.getResource("/sics-ui.css");
         if (cssUrl != null) {
             scene.getStylesheets().add(cssUrl.toExternalForm());
@@ -34,7 +41,9 @@ public final class DesktopApp extends Application {
         if (iconStream != null) {
             stage.getIcons().add(new javafx.scene.image.Image(iconStream));
         }
-        stage.setTitle("Sylhet International Cricket Stadium — 3D Seat Sightline & Ticketing");
+        stage.setTitle("Sylhet International Cricket Stadium: choose your seat");
+        stage.setMinWidth(960);
+        stage.setMinHeight(640);
         stage.setScene(scene);
         stage.show();
 
