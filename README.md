@@ -9,7 +9,18 @@ Interactive 3D stadium seat-sightline and ticketing platform for **Sylhet Intern
 - **`sics-desktop`** (JavaFX 21.0.5 3D + MVC): Smooth-shaded low-GPU SICS 3D arena (<= 6 batched seat meshes with zero Z-fighting), ContextBD master-plan loop roads, arrival plazas, NE retention lake & SW Outer Practice Ground (`Ground 2`), **Smart Pick** value recommender, live **6-Hit Sim** 3D trajectory preview, live **selected-seat BDT price (`৳`) & sightline telemetry**, and Direct MySQL JDBC / Server Sync / Offline Demo modes.
 - **`sics-android`** (Native Android Java + OpenGL ES 2.0 + Material UI): Real Android Gradle application (`MainActivity` + `Stadium3DActivity` + `StadiumGLRenderer`) sharing `sics-core`, featuring stand BDT prices, OpenGL 3D stadium + exterior master-plan layout, tap seat picking, **Smart Pick** recommender, live **6-Hit Sim** 3D ball physics, and live booking via `sics-server`.
 
+## Download
+
+Ready-made builds for Linux, Windows, macOS and Android are on the [Releases page](https://github.com/ammarbinislamfahim/sylhet-stadium-3d-ticketing/releases/latest).
+
 ## Quick Start
+
+You need JDK 21 and Maven to build the desktop app and the server.
+
+```bash
+git clone https://github.com/ammarbinislamfahim/sylhet-stadium-3d-ticketing.git
+cd sylhet-stadium-3d-ticketing
+```
 
 ### 1. Run Tests
 ```bash
@@ -39,12 +50,7 @@ mvn -pl sics-desktop javafx:run
 ### 5. Build & Run the Android App (`sics-android`)
 Open `sics-android/` in Android Studio (or run `gradle -p sics-android assembleDebug` with Android SDK installed). Set the server URL to `http://10.0.2.2:8080` on the Android Emulator or your PC's LAN IP (`http://192.168.x.x:8080`) on a physical phone.
 
-### 6. Publish Downloadable Releases on GitHub (Linux, Windows, macOS, Android `.apk`)
-Create an empty repository on GitHub, add it as `origin`, and push `main`:
-```bash
-git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
-git push -u origin main
-```
+### 6. Build and Publish Releases
 Pushing to `main` (or pushing a version tag `git tag v1.0.0 && git push origin v1.0.0`) automatically triggers `.github/workflows/release.yml` to build and publish **GitHub Releases** containing:
 - `SICS-3D-Ticketing-linux-x64.tar.gz` (Linux desktop bundle)
 - `SICS-3D-Ticketing-windows-x64.zip` (Windows desktop bundle)
