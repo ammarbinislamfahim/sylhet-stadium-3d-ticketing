@@ -1,13 +1,18 @@
-# Sylhet International Cricket Stadium (SICS) — 3D Ticketing System
+# Sylhet Stadium 3D Ticketing
 
-Interactive 3D stadium seat-sightline and ticketing platform for **Sylhet International Cricket Stadium** built in **Java** using **MVC**, **JavaFX 3D**, **MySQL JDBC**, **Maven**, and a **proper native Java Android app** (OpenGL ES 2.0), with automated **GitHub Releases** builds for **Linux, Windows, macOS, and Android**.
+**See the match from your seat before you book it.** A 3D model of Sylhet International Cricket Stadium where you pick a stand, choose a seat and look at the pitch from exactly that spot. It runs as a desktop app and a native Android app, both in Java.
 
-## Modules & MVC Architecture
+![The view of the pitch from a chosen seat in the Grand Stand, with its price and a Reserve button](docs/images/seat-view.webp)
 
-- **`sics-core`** (Java 17 bytecode, zero runtime dependencies): Shared MVC **Model** (`MatchEvent`, `StandSection`, `Seat`, `Booking`), SICS architectural layout (`SylhetStadiumBlueprint`, `StandGeometrySpec`, `SeatCoordinateGenerator` across all 7 stands / 10 sections), `SplineCameraMath`, `SeatIntelligenceEngine` (sightline angle, roof/sail shade & Pareto Smart Pick recommender), `CricketBallPhysics` (3D 6-hit delivery & flight kinematics), `TicketingRepository`, and `MinimalJson`.
-- **`sics-server`** (`mysql-connector-j:8.4.0` + `HttpServer`): MySQL **JDBC DAO** (`JdbcTicketingRepository` with `SELECT ... FOR UPDATE` concurrency safety, `SchemaBootstrapper`) and REST JSON bridge (`/api/matches`, `/api/stands`, `/api/seats`, `/api/bookings`).
-- **`sics-desktop`** (JavaFX 21.0.5 3D + MVC): Smooth-shaded low-GPU SICS 3D arena (<= 6 batched seat meshes with zero Z-fighting), ContextBD master-plan loop roads, arrival plazas, NE retention lake & SW Outer Practice Ground (`Ground 2`), **Smart Pick** value recommender, live **6-Hit Sim** 3D trajectory preview, live **selected-seat BDT price (`৳`) & sightline telemetry**, and Direct MySQL JDBC / Server Sync / Offline Demo modes.
-- **`sics-android`** (Native Android Java + OpenGL ES 2.0 + Material UI): Real Android Gradle application (`MainActivity` + `Stadium3DActivity` + `StadiumGLRenderer`) sharing `sics-core`, featuring stand BDT prices, OpenGL 3D stadium + exterior master-plan layout, tap seat picking, **Smart Pick** recommender, live **6-Hit Sim** 3D ball physics, and live booking via `sics-server`.
+- **Seat view:** move the camera to any seat and check the sightline
+- **Smart Pick:** suggests the best seat for your budget from its angle, distance, shade and price
+- **6-Hit Sim:** plays a six as a 3D ball flight across the ground
+- **Safe booking:** the server locks a seat while it is being booked, so it cannot be sold twice
+- **Works alone:** the offline demo needs no database
+
+![The whole stadium from above](docs/images/overview.webp)
+
+This is an independent demonstration project. It does not sell real tickets.
 
 ## Download
 
@@ -57,6 +62,13 @@ Pushing to `main` (or pushing a version tag `git tag v1.0.0 && git push origin v
 - `SICS-3D-Ticketing-macos.dmg` (macOS desktop installer)
 - `SICS-3D-Ticketing-android.apk` (Native Android APK ready to install on phones)
 - `SICS-Server-MySQL-JDBC-*.tar.gz` + `schema.sql` / `seed.sql` (MySQL server backend & SQL setup)
+
+## How it is built
+
+- **`sics-core`** (Java 17 bytecode, zero runtime dependencies): Shared MVC **Model** (`MatchEvent`, `StandSection`, `Seat`, `Booking`), SICS architectural layout (`SylhetStadiumBlueprint`, `StandGeometrySpec`, `SeatCoordinateGenerator` across all 7 stands / 10 sections), `SplineCameraMath`, `SeatIntelligenceEngine` (sightline angle, roof/sail shade & Pareto Smart Pick recommender), `CricketBallPhysics` (3D 6-hit delivery & flight kinematics), `TicketingRepository`, and `MinimalJson`.
+- **`sics-server`** (`mysql-connector-j:8.4.0` + `HttpServer`): MySQL **JDBC DAO** (`JdbcTicketingRepository` with `SELECT ... FOR UPDATE` concurrency safety, `SchemaBootstrapper`) and REST JSON bridge (`/api/matches`, `/api/stands`, `/api/seats`, `/api/bookings`).
+- **`sics-desktop`** (JavaFX 21.0.5 3D + MVC): Smooth-shaded low-GPU SICS 3D arena (<= 6 batched seat meshes with zero Z-fighting), ContextBD master-plan loop roads, arrival plazas, NE retention lake & SW Outer Practice Ground (`Ground 2`), **Smart Pick** value recommender, live **6-Hit Sim** 3D trajectory preview, live **selected-seat BDT price (`৳`) & sightline telemetry**, and Direct MySQL JDBC / Server Sync / Offline Demo modes.
+- **`sics-android`** (Native Android Java + OpenGL ES 2.0 + Material UI): Real Android Gradle application (`MainActivity` + `Stadium3DActivity` + `StadiumGLRenderer`) sharing `sics-core`, featuring stand BDT prices, OpenGL 3D stadium + exterior master-plan layout, tap seat picking, **Smart Pick** recommender, live **6-Hit Sim** 3D ball physics, and live booking via `sics-server`.
 
 ## Documentation Index
 
